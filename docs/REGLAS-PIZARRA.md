@@ -22,5 +22,5 @@ Definidas por Victor (01/12/2026). Se aplican al lector de pizarras y a la plani
 - Números ilegibles o corregidos en la pizarra se marcan como dudosos.
 - Se compara el total pelado con los pollos recibidos ese día (Pollo vivo).
 
-## Pendiente de definir
-- Si el pago de champado (Bs 0,15 por pollo) ya incluye el pintado o si el pintado se paga aparte.
+## Pago
+- Champador: Bs 0,15 por pollo, **incluye el pintado** (no se paga pintado aparte).
