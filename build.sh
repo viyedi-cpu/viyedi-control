@@ -4,5 +4,5 @@ set -e
 rm -rf dist
 mkdir -p dist/icons
 cp index.html manifest.webmanifest sw.js dist/
-cp icons/*.png dist/icons/
+cp icons/*.png icons/*.ico dist/icons/
 echo "Publicación lista: $(ls dist | tr '\n' ' ')"

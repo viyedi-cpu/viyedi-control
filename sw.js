@@ -1,8 +1,8 @@
 // VIYEDI Control: permite instalar la app y abrirla sin conexión.
 // Siempre intenta traer la versión nueva primero (no deja versiones viejas pegadas); usa la copia solo sin internet.
-const CACHE = 'viyedi-v1';
+const CACHE = 'viyedi-v2';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './manifest.webmanifest', './icons/icon-192.png'])).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './manifest.webmanifest', './icons/icon-192.png', './icons/favicon.ico'])).catch(() => {}));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
