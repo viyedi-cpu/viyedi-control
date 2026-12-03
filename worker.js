@@ -1,0 +1,65 @@
+// VIYEDI Control: sirve la app y lee fotos con la IA gratis de Cloudflare (Workers AI).
+// La IA solo se usa con una sesión válida de la app y con un tope diario (ver ia_cupo en supabase/esquema.sql).
+const SB = 'https://ocduttkmlsnzrydrxwgb.supabase.co';
+const KEY = 'sb_publishable_9-zpE5B4phsUDwEdAH-VhA_jHbc8MgP'; // clave publicable (pública por diseño)
+const MODELO = '@cf/meta/llama-4-scout-17b-16e-instruct';
+
+const PROMPTS = {
+  nota: `Esta es la foto de una NOTA DE ENTREGA / NOTA DE REMISIÓN de pollo vivo escrita a mano (Bolivia, decimales con coma).
+Devolvé SOLO un JSON, sin explicación, con esta forma:
+{"nro":"","fecha":"AAAA-MM-DD","granja":"","entrego":"","precio":0,"pollos":0,"peso_bruto":0,"destare":0,"peso_neto":0,"total_bs":0,"promedio":0,
+ "filas":[[1,peso_cajas,peso_kg],[2,peso_cajas,peso_kg]]}
+"granja" es el nombre de la empresa del membrete. "entrego" es el nombre escrito junto a «Entregué conforme».
+"filas" son los renglones numerados de la tabla que tienen datos (columna Peso Cajas y columna PESO KG).
+Usá punto decimal en el JSON. Si un número no se lee, poné null.`,
+  pizarra: `Foto de una pizarra de producción de un matadero de pollos, escrita a mano en español.
+Transcribí SOLO lo escrito, una línea por renglón, con este formato exacto y nada más:
+Lunes 30 de noviembre
+Nombre = número + número + número = total
+Champ Nombre
+Mato Nombre
+Reglas: copiá los nombres tal como están escritos. Los números de cada persona son las tandas que peló, separados por +. Si al lado de Champ o Mato hay un número, ponelo después del nombre (ej.: Mato Santiago 200). No copies sumas de columnas ni totales generales sueltos; si hay un total general encerrado, escribilo como: Total 1001. Si un número no se entiende, poné ? en su lugar. No agregues explicaciones.`,
+};
+
+const J = (o, s = 200) => new Response(JSON.stringify(o), {
+  status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+});
+
+async function leer(req, env) {
+  const auth = req.headers.get('authorization') || '';
+  if (!/^Bearer \S{20,}$/.test(auth)) return J({ error: 'Tenés que ingresar a la app.' }, 401);
+  let b;
+  try { b = await req.json(); } catch { return J({ error: 'Pedido inválido.' }, 400); }
+  const tipo = b && b.tipo;
+  if (!PROMPTS[tipo]) return J({ error: 'Tipo de lectura inválido.' }, 400);
+  const img = String((b && b.img) || '');
+  if (!/^data:image\/(jpeg|png|webp);base64,/.test(img) || img.length > 4_000_000) return J({ error: 'La foto no es válida o es muy grande.' }, 400);
+
+  // ¿Usuario activo y queda cupo hoy? (lo decide la base de datos con la sesión del usuario)
+  const c = await fetch(SB + '/rest/v1/rpc/ia_cupo', {
+    method: 'POST', headers: { apikey: KEY, Authorization: auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo }),
+  });
+  if (c.status === 401 || c.status === 403) return J({ error: 'Tu sesión venció o tu cuenta no está activa. Volvé a ingresar.' }, 401);
+  if (!c.ok) return J({ error: 'No se pudo verificar tu cuenta. Probá de nuevo.' }, 502);
+  const q = await c.json();
+  if (!q.ok) return J({ error: `Ya se usaron las ${q.limite} lecturas gratis de hoy. Cargá los números a mano; mañana se puede de nuevo.`, usadas: q.usadas, limite: q.limite }, 429);
+
+  try {
+    const r = await env.AI.run(MODELO, {
+      messages: [{ role: 'user', content: [{ type: 'text', text: PROMPTS[tipo] }, { type: 'image_url', image_url: { url: img } }] }],
+      max_tokens: tipo === 'nota' ? 2500 : 800, temperature: 0,
+    });
+    const texto = typeof r.response === 'string' ? r.response : JSON.stringify(r.response ?? '');
+    return J({ texto, usadas: q.usadas, limite: q.limite });
+  } catch (e) {
+    return J({ error: 'La IA no respondió. Probá de nuevo o cargá los números a mano.' }, 502);
+  }
+}
+
+export default {
+  async fetch(req, env) {
+    const u = new URL(req.url);
+    if (u.pathname === '/api/leer') return req.method === 'POST' ? leer(req, env) : J({ error: 'Método no permitido' }, 405);
+    return env.ASSETS.fetch(req);
+  },
+};
