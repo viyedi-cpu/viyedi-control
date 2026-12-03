@@ -374,3 +374,26 @@ create policy fotos_cambiar on storage.objects for update to authenticated
 drop policy if exists fotos_borrar on storage.objects;
 create policy fotos_borrar on storage.objects for delete to authenticated
   using (bucket_id = 'fotos' and name like 'pizarra/borrador/%' and public.puede('week','modificar'));
+
+-- ================= Lectura de fotos con IA (gratis, Cloudflare) =================
+-- Cada lectura queda anotada; tope diario para no pasar lo gratis (unas 100 fotos/día).
+create table if not exists public.ia_lecturas(
+  id bigserial primary key,
+  usuario text,
+  tipo text,
+  creada timestamptz not null default now());
+alter table public.ia_lecturas enable row level security;  -- sin políticas: solo se usa vía ia_cupo
+create or replace function public.ia_cupo(tipo text) returns json
+language plpgsql security definer set search_path = public as $$
+declare pid text; n int; lim int := 60; hoy date := (now() at time zone 'America/La_Paz')::date;
+begin
+  select id into pid from public.perfiles where auth_id = auth.uid() and estado = 'Activo';
+  if pid is null then raise exception 'Cuenta no activa' using errcode = '42501'; end if;
+  if tipo not in ('nota','pizarra') then raise exception 'Tipo inválido'; end if;
+  select count(*) into n from public.ia_lecturas where (creada at time zone 'America/La_Paz')::date = hoy;
+  if n >= lim then return json_build_object('ok', false, 'usadas', n, 'limite', lim); end if;
+  insert into public.ia_lecturas(usuario, tipo) values (pid, tipo);
+  return json_build_object('ok', true, 'usadas', n + 1, 'limite', lim);
+end $$;
+revoke all on function public.ia_cupo(text) from public, anon;
+grant execute on function public.ia_cupo(text) to authenticated;

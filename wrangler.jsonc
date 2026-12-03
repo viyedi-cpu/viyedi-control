@@ -1,0 +1,11 @@
+// Configuración de publicación en Cloudflare (Workers).
+// La app (carpeta dist, armada por build.sh) se sirve como archivos estáticos;
+// worker.js solo atiende /api/leer, que usa la IA gratis de Cloudflare.
+{
+  "name": "viyedi-control",
+  "main": "worker.js",
+  "compatibility_date": "2025-11-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true }
+}
