@@ -119,6 +119,8 @@ language sql stable security definer set search_path = public as $$
     when 'live' then public.puede('live','ver') or public.puede('week','control')
     when 'dp'  then public.puede('disp','ver') or public.puede('disp','registrar')
     when 'rp'  then public.puede('disp','ver') or public.puede('disp','registrar')
+    when 'abs' then (select (public.mi_perfil()).id) is not null   -- abastecimiento: lista global para todos
+    when 'abc' then (select (public.mi_perfil()).id) is not null
     when 'cl'  then public.puede('cli','ver') or public.puede('cli','registrar') or public.puede('cli','cobrar') or public.puede('disp','registrar') or public.puede('rec','ver') or public.puede('rec','crear')
     when 'pay' then public.puede('cli','ver') or public.puede('cli','cobrar')
     when 'rc'  then public.puede('rec','ver') or public.puede('rec','crear') or public.puede('cli','ver')
@@ -142,6 +144,8 @@ language sql stable security definer set search_path = public as $$
     when 'live' then public.puede('live','registrar') or public.puede('live','editar') or public.puede('live','anular')
     when 'dp'  then public.puede('disp','registrar') or public.puede('disp','editar') or public.puede('disp','anular')
     when 'rp'  then public.puede('disp','registrar') or public.puede('disp','editar') or public.puede('disp','anular')
+    when 'abs' then public.puede('abs','pedir') or public.puede('abs','preparar')
+    when 'abc' then public.puede('abs','catalogo')
     when 'cl'  then public.puede('cli','registrar') or public.puede('cli','aprobar')
     when 'pay' then public.puede('cli','cobrar') or public.puede('cli','corregir') or public.puede('cli','anular')
     when 'rc'  then public.puede('rec','crear') or public.puede('rec','anular')
@@ -163,11 +167,14 @@ create policy reg_ver on public.registros for select to authenticated
   using ((public.puede_ver(col) or (col <> 'aud' and public.puede_escribir(col))) and public.suc_ok(sucursal));
 drop policy if exists reg_crear on public.registros;
 create policy reg_crear on public.registros for insert to authenticated
-  with check (public.puede_escribir(col) and public.suc_ok(sucursal));
+  with check (public.puede_escribir(col) and public.suc_ok(sucursal)
+              and (col <> 'abs' or public.puede('abs','preparar') or public.suc_ok(data->>'br')));
 drop policy if exists reg_cambiar on public.registros;
 create policy reg_cambiar on public.registros for update to authenticated
-  using (col <> 'aud' and public.puede_escribir(col) and public.suc_ok(sucursal))
-  with check (col <> 'aud' and public.puede_escribir(col) and public.suc_ok(sucursal));
+  using (col <> 'aud' and public.puede_escribir(col) and public.suc_ok(sucursal)
+         and (col <> 'abs' or public.puede('abs','preparar') or public.suc_ok(data->>'br')))
+  with check (col <> 'aud' and public.puede_escribir(col) and public.suc_ok(sucursal)
+              and (col <> 'abs' or public.puede('abs','preparar') or public.suc_ok(data->>'br')));
 drop policy if exists reg_borrar on public.registros;
 create policy reg_borrar on public.registros for delete to authenticated
   using (col = 'pzd' and public.puede('week','modificar'));   -- solo borradores; nada más se borra
