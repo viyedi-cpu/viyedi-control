@@ -177,7 +177,8 @@ create policy reg_cambiar on public.registros for update to authenticated
               and (col <> 'abs' or public.puede('abs','preparar') or public.suc_ok(data->>'br')));
 drop policy if exists reg_borrar on public.registros;
 create policy reg_borrar on public.registros for delete to authenticated
-  using (col = 'pzd' and public.puede('week','modificar'));   -- solo borradores; nada más se borra
+  using ((col = 'pzd' and public.puede('week','modificar'))                 -- borradores de jornada
+         or (col in ('pay','cl') and public.puede('cli','eliminar') and public.suc_ok(sucursal)));  -- cobros de prueba y clientes repetidos (queda en Auditoría)
 
 drop policy if exists perf_ver on public.perfiles;
 create policy perf_ver on public.perfiles for select to authenticated
