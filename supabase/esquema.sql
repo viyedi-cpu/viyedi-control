@@ -118,7 +118,7 @@ language sql stable security definer set search_path = public as $$
     when 'dsc' then public.puede('week','ver') or public.puede('week','descuentos')
     when 'live' then public.puede('live','ver') or public.puede('week','control')
     when 'dp'  then public.puede('disp','ver') or public.puede('disp','registrar')
-    when 'rp'  then public.puede('disp','ver') or public.puede('disp','registrar')
+    when 'rp'  then public.puede('disp','ver') or public.puede('disp','registrar') or public.puede('rec','ver') or public.puede('rec','crear')  -- Cobros ve lo enviado del reparto
     when 'abs' then (select (public.mi_perfil()).id) is not null   -- abastecimiento: lista global para todos
     when 'abc' then (select (public.mi_perfil()).id) is not null
     when 'cl'  then public.puede('cli','ver') or public.puede('cli','registrar') or public.puede('cli','cobrar') or public.puede('disp','registrar') or public.puede('rec','ver') or public.puede('rec','crear')
@@ -143,7 +143,7 @@ language sql stable security definer set search_path = public as $$
     when 'dsc' then public.puede('week','descuentos') or public.puede('week','modificar')
     when 'live' then public.puede('live','registrar') or public.puede('live','editar') or public.puede('live','anular')
     when 'dp'  then public.puede('disp','registrar') or public.puede('disp','editar') or public.puede('disp','anular')
-    when 'rp'  then public.puede('disp','registrar') or public.puede('disp','editar') or public.puede('disp','anular')
+    when 'rp'  then public.puede('disp','registrar') or public.puede('disp','editar') or public.puede('disp','anular') or public.puede('rec','crear')  -- Cobros confirma o devuelve
     when 'abs' then public.puede('abs','pedir') or public.puede('abs','preparar')
     when 'abc' then public.puede('abs','catalogo')
     when 'cl'  then public.puede('cli','registrar') or public.puede('cli','aprobar')
