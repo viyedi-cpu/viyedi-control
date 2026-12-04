@@ -5,13 +5,16 @@ const KEY = 'sb_publishable_9-zpE5B4phsUDwEdAH-VhA_jHbc8MgP'; // clave publicabl
 const MODELO = '@cf/meta/llama-4-scout-17b-16e-instruct';
 
 const PROMPTS = {
-  nota: `Esta es la foto de una NOTA DE ENTREGA / NOTA DE REMISIÓN de pollo vivo escrita a mano (Bolivia, decimales con coma).
+  nota: `Esta es la foto de una NOTA DE ENTREGA / NOTA DE REMISIÓN de pollo vivo (Bolivia). Puede ser de distintas granjas y formatos.
 Devolvé SOLO un JSON, sin explicación, con esta forma:
-{"nro":"","fecha":"AAAA-MM-DD","granja":"","entrego":"","precio":0,"pollos":0,"peso_bruto":0,"destare":0,"peso_neto":0,"total_bs":0,"promedio":0,
- "filas":[[1,peso_cajas,peso_kg],[2,peso_cajas,peso_kg]]}
-"granja" es el nombre de la empresa del membrete. "entrego" es el nombre escrito junto a «Entregué conforme».
-"filas" son los renglones numerados de la tabla que tienen datos (columna Peso Cajas y columna PESO KG).
-Usá punto decimal en el JSON. Si un número no se lee, poné null.`,
+{"nro":"","fecha":"AAAA-MM-DD","granja":"","chofer":"","precio":"","pollos":"","peso_bruto":"","destare":"","peso_neto":"","total_bs":"","promedio":"",
+ "filas":[[1,"peso_cajas","peso_kg"]]}
+MUY IMPORTANTE con los números: copiá cada número EXACTAMENTE como está escrito, como texto entre comillas, con sus puntos y comas tal cual.
+No agregues ni quites ceros, no muevas la coma, no conviertas unidades. Ejemplos: si dice 7450 escribí "7450"; si dice 2.929,6 escribí "2.929,6"; si dice 14.00 escribí "14.00".
+"destare" es la tara (puede decir Destare, Peso Tara o Tara). "granja" es la granja o empresa del membrete.
+"chofer" es el nombre escrito junto a «Chofer»; si no hay, el de «Entregué conforme» o «Entregado por».
+"filas" son solo los renglones de la tabla que tienen números de peso (si la tabla está vacía o tiene texto, dejá "filas":[]).
+Si un número no se lee, poné null.`,
   pizarra: `Foto de una pizarra de producción de un matadero de pollos, escrita a mano en español.
 Transcribí SOLO lo escrito, una línea por renglón, con este formato exacto y nada más:
 Lunes 30 de noviembre
