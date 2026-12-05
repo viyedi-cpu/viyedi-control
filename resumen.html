@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>VIYEDI Control · Resumen</title>
+<style>
+:root{--bg:#FAFAF7;--ink:#1E2A24;--mut:#5b6660;--line:#e3e1d8;--brand:#F4C430;--sel:#FFF4CB}
+@media (prefers-color-scheme:dark){:root{--bg:#121614;--ink:#eef1ee;--mut:#a7b0aa;--line:#2b322e;--sel:#3a3418}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:21px;margin:28px 0 8px;border-bottom:2px solid var(--brand);padding-bottom:4px}h3{font-size:17px;margin:18px 0 4px}
+p,li{max-width:75ch}.mut{color:var(--mut)}code{background:var(--sel);padding:1px 5px;border-radius:5px}
+.box{background:var(--sel);border-left:5px solid var(--brand);padding:10px 14px;border-radius:8px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+a{color:inherit}
+</style>
+</head>
+<body><main>
+<h1>VIYEDI Control</h1>
+<p class="mut">App de gestión del Matadero Avícola VIYEDI (Santa Cruz, Bolivia). Resumen del estado actual para quien quiera revisar la app y proponer ideas. No contiene datos reales.</p>
+
+<div class="box"><b>Para verla funcionando sin contraseña:</b> abrí <a href="/?demo">/?demo</a> (en esta misma dirección). Entra directo como «Visitante», con <b>datos inventados</b>. No se conecta a la base de datos real y lo que se toque queda solo en ese navegador (botón «Reiniciar» arriba). La lectura de fotos con IA está apagada en la demostración.</div>
+
+<h2>1. Para qué sirve</h2>
+<p>Ordenar el trabajo diario del matadero y sus tres sucursales (La Pampa, Cotoca, Retoño): compra de pollo vivo, producción (pelado, champado, matanza), pago semanal del personal, reparto en camión a clientes de los mercados, recibos y cobranza, y abastecimiento entre sucursales. Se usa desde el celular (se instala como app) y la usan personas sin experiencia técnica, por eso todo está en lenguaje simple y con botones grandes.</p>
+
+<h2>2. Pantallas y flujos</h2>
+<h3>Inicio</h3>
+<p>Accesos grandes según los permisos de cada persona y avisos (borradores sin aceptar, pedidos para mañana, entregas esperando recibo).</p>
+
+<h3>Pollo vivo (nota de remisión)</h3>
+<ul><li>Varias notas por día: N.º, granja, chofer, cantidad de pollos, peso bruto, tara y precio, con foto de la nota.</li>
+<li><b>Lectura con IA gratis</b>: se saca la foto, la IA llena los campos y la app controla las cuentas (bruto − tara = neto, neto × precio = total, promedio por pollo). Si algo no cuadra lo marca en rojo. Si la IA corre la coma (7450 leído como 74,5) la app lo corrige con las propias cuentas de la nota.</li>
+<li>Aviso de nota duplicada.</li></ul>
+
+<h3>Jornadas y pizarra de producción</h3>
+<ul><li>Se carga la pizarra del día: peladores con sus «tiempos» (tandas), quién champó y quién mató. Se elige a cada trabajador de una lista; existe el «trabajador por un día».</li>
+<li>La foto de la pizarra se puede leer con la IA gratis; siempre queda como <b>borrador</b> hasta tocar «Aceptar».</li>
+<li>Reglas: el total pelado es la suma de las tandas; «Champ Nombre» sin número = champó y pintó todo el día (Bs 0,15 por pollo, incluye el pintado); «Mato Nombre» sin número = mató todo; si alguien tiene número al lado, el otro se lleva el resto.</li></ul>
+
+<h3>Semana de pago</h3>
+<p>Planilla semanal por trabajador según lo que hizo cada día, con adelantos y descuentos, y control «pollo vivo vs. pelado».</p>
+
+<h3>Reparto (camión)</h3>
+<ul><li>Se pega o dicta la lista de WhatsApp («Gaby 6, Yanet 3…») y se arma el pedido por cliente de la sucursal. Reconoce nombres parecidos con cuidado (no mezcla nombres cortos) y apodos de clientes.</li>
+<li>Cada viaje: cajas y pesos (se suman solos). Estados: pendiente, entrega parcial, completo, completo con ajuste. Aumentos y bajas quedan con motivo e historial. «Deshacer» anula, no borra.</li>
+<li>Botones para copiar el pedido y las entregas en formato WhatsApp.</li>
+<li><b>«💳 Enviar a Cobros»</b>: manda las entregas de cada cliente (con todos sus viajes y pesos) al área de cobro.</li></ul>
+
+<h3>Cobros y recibos</h3>
+<ul><li>«Reparto por cobrar»: por cliente se ve cajas y pesos, se pone la <b>tara</b> (peso de las cajas, a mano o «N cajas × 2 kg»), el precio del día, y se <b>confirma</b> (sale el recibo) o se <b>devuelve</b> a Reparto con un motivo.</li>
+<li>El recibo se comparte como imagen por WhatsApp. Un recibo emitido no se modifica; si hay error se anula (y la entrega vuelve a «por cobrar»).</li>
+<li>Recibo a mano para casos especiales; precio del día por sucursal o general.</li></ul>
+
+<h3>Clientes y cuenta corriente</h3>
+<ul><li>Filtro por sucursal y buscador. Cada cliente: <b>«Debe hoy»</b>, y vista Hoy / Ayer / Semana / Todo con saldo anterior y saldo al cierre de cada día.</li>
+<li>Los clientes pagan «una por otra»: el pago se registra al cliente (no a un recibo) y cubre primero lo más viejo.</li>
+<li>Copiar estado de cuenta para WhatsApp. Editar, apodos, <b>unir clientes repetidos</b> (pasa recibos, cobros y reparto) y borrar cobros de prueba o clientes sin movimientos. Todo queda en Auditoría.</li></ul>
+
+<h3>Abastecimiento entre sucursales</h3>
+<p>Botón grande para todos: cada sucursal marca lo que le falta (queso, mortadela, salchicha…; cantidad opcional) y <b>todos ven la lista global</b>. Estados Pedido → Preparado → Recibido. Copiar para WhatsApp. El catálogo lo administra solo quien tiene permiso.</p>
+
+<h3>Organización y control</h3>
+<p>Sucursales, trabajadores (por áreas), usuarios y permisos (granulares por módulo y acción, y permisos temporales que vencen solos), auditoría, respaldo y reportes.</p>
+
+<h2>3. Cómo está hecha</h2>
+<table>
+<tr><th>Parte</th><th>Qué es</th></tr>
+<tr><td>App</td><td>Una sola página web (HTML + JavaScript) que se instala en el celular (PWA). Letra grande, modo día/noche, alto contraste.</td></tr>
+<tr><td>Datos</td><td>Supabase (base de datos Postgres) con reglas de seguridad por fila: cada usuario solo ve y cambia lo que sus permisos y sucursales le permiten. Ingreso con nombre de usuario.</td></tr>
+<tr><td>Sin señal</td><td>Todo se guarda primero en el celular; los cambios pendientes (incluidas fotos y borrados) se suben solos cuando vuelve la señal, aunque se haya cerrado la app.</td></tr>
+<tr><td>Publicación</td><td>Cloudflare Workers, se publica sola desde GitHub.</td></tr>
+<tr><td>IA</td><td>Cloudflare Workers AI (modelo de visión Llama 4 Scout), gratis dentro de la cuota diaria. Tope propio de 60 lecturas por día; solo para usuarios activos. La IA solo propone; la persona revisa y guarda.</td></tr>
+</table>
+
+<h2>4. Principios que se mantienen</h2>
+<ul>
+<li>Nada se guarda solo por la IA: siempre borrador y «Aceptar».</li>
+<li>Lo importante no se borra: se anula con motivo (recibos, despachos, notas). Solo se borran de verdad cobros de prueba, clientes sin movimientos y borradores, y queda en Auditoría.</li>
+<li>Permisos por acción; el propietario tiene todo.</li>
+<li>Pensada para personas que no usan IA ni computadora: botones grandes, mensajes claros, WhatsApp como canal.</li>
+<li>Costo cero o mínimo.</li>
+</ul>
+
+<h2>5. Ideas abiertas (para opinar)</h2>
+<ul>
+<li>Notificaciones push (con la app cerrada) y número en el ícono también en Android.</li>
+<li>Devoluciones de pollo (cajas o kilos, con motivo) y corrección de pesos con historial.</li>
+<li>Avisar cuando un mismo nombre de cliente aparece en otra sucursal.</li>
+<li>Reportes financieros (ventas por cliente/sucursal, deuda total, compra vs. venta en kilos).</li>
+<li>Archivo mensual de datos viejos para mantener la base liviana.</li>
+</ul>
+
+<h2>6. Cómo proponer cambios</h2>
+<p>Describí el problema real del día a día (quién lo hace, en qué momento, con qué papel o mensaje) y qué debería pasar en la app. Mejor si incluye un ejemplo con números. Las propuestas se revisan antes de programarlas para no romper lo que ya funciona.</p>
+<p class="mut">Actualizado: diciembre de 2026.</p>
+</main></body></html>
