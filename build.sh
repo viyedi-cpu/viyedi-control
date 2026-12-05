@@ -3,6 +3,6 @@
 set -e
 rm -rf dist
 mkdir -p dist/icons
-cp index.html resumen.html prueba.html manifest.webmanifest sw.js dist/
+cp index.html resumen.html manifest.webmanifest sw.js dist/
 cp icons/*.png icons/*.ico dist/icons/
 echo "Publicación lista: $(ls dist | tr '\n' ' ')"
