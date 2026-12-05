@@ -28,7 +28,7 @@ main{flex:1;min-width:0;padding:22px;max-width:1200px}
 .dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.x{border:0;background:none;font-size:18px;cursor:pointer}
 .df label{display:block;font-size:12px;font-weight:800;margin-bottom:10px}.df input:not([type=checkbox]),.df select,.df textarea{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .ck{display:inline-flex!important;gap:5px;align-items:center;margin:0 6px 6px 0!important;font-weight:600!important}.pm{border-top:1px solid var(--line);padding-top:8px}
-.crw{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:3px 0}.crw>:last-child{white-space:nowrap;text-align:right}#obar{position:sticky;top:0;z-index:69;background:var(--sel-bg);color:var(--brand-ink);border-bottom:2px solid var(--sel-ind);padding:10px 14px;font-size:15px;line-height:1.35;font-weight:700}#sbar{position:sticky;top:0;z-index:70;background:#B71C1C;color:#fff;padding:10px 14px;font-size:14px;line-height:1.35}#sbar button{margin-left:8px;border:0;border-radius:10px;padding:8px 12px;font-weight:800;background:#fff;color:#B71C1C;cursor:pointer}
+.crw{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:3px 0}.crw>:last-child{white-space:nowrap;text-align:right}#dbar{position:relative;z-index:1;background:#1E2A24;color:#fff;padding:8px 14px;font-size:14px;text-align:center}#obar{position:sticky;top:0;z-index:69;background:var(--sel-bg);color:var(--brand-ink);border-bottom:2px solid var(--sel-ind);padding:10px 14px;font-size:15px;line-height:1.35;font-weight:700}#sbar{position:sticky;top:0;z-index:70;background:#B71C1C;color:#fff;padding:10px 14px;font-size:14px;line-height:1.35}#sbar button{margin-left:8px;border:0;border-radius:10px;padding:8px 12px;font-weight:800;background:#fff;color:#B71C1C;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);background:#1E2A24;color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:60;pointer-events:none}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.e{background:var(--red)}
 @media(max-width:860px){aside{position:fixed;z-index:45;transform:translateX(-100%)}aside.open{transform:none}.top{display:flex}main{padding:14px}}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sel-ind);outline-offset:2px}
@@ -59,8 +59,9 @@ html.hc{--mut:#1d2125;--line:#7b8288;--ink:#000}html.hc .df input:not([type=chec
 <script>
 // Supabase de VIYEDI. La clave publicable es pública por diseño: la seguridad está en las reglas (RLS) de la base de datos.
 const SB_URL='https://ocduttkmlsnzrydrxwgb.supabase.co',SB_KEY='sb_publishable_9-zpE5B4phsUDwEdAH-VhA_jHbc8MgP';
-const CLOUD=!/[?&]local\b/.test(location.search);  // ?local = modo sin nube (solo para pruebas)
-const $=s=>document.querySelector(s),LS=CLOUD?'viyedi-control-nube':'viyedi-control-v1',LS_OLD='viyedi-claude-1';
+const DEMO=/[?&]demo\b/.test(location.search);  // ?demo = demostración con datos de ejemplo: sin contraseña, sin nube, no ve nada real
+const CLOUD=!DEMO&&!/[?&]local\b/.test(location.search);  // ?local = modo sin nube (solo para pruebas)
+const $=s=>document.querySelector(s),LS=CLOUD?'viyedi-control-nube':DEMO?'viyedi-demo':'viyedi-control-v1',LS_OLD='viyedi-claude-1';
 const UI=(()=>{try{return JSON.parse(localStorage.getItem('viyedi-ui'))||{}}catch(e){return{}}})();
 const applyUI=()=>{try{const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=(UI.theme?UI.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches)?'#121614':'#FAFAF7'}catch(e){}const c=document.documentElement.classList;c.toggle('big',UI.fs==='big');c.toggle('xl',UI.fs==='xl');c.toggle('hc',!!UI.hc);if(UI.theme)document.documentElement.setAttribute('data-theme',UI.theme);else document.documentElement.removeAttribute('data-theme');const tb=document.querySelector('.top [data-a="th"]');if(tb)tb.textContent=isDark()?'☀️':'🌙'},saveUI=()=>{try{localStorage.setItem('viyedi-ui',JSON.stringify(UI))}catch(e){}},sysDark=()=>{try{return matchMedia('(prefers-color-scheme: dark)').matches}catch(e){return false}},isDark=()=>UI.theme?UI.theme==='dark':sysDark();applyUI();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -217,7 +218,7 @@ const fget=async id=>{let d=await fgetL(id).catch(()=>null);if(d||!CLOUD||!S.me|
 const fdel=async id=>{fqDel(id);await fdelL(id).catch(()=>{});if(CLOUD&&S.me&&TOK&&id.startsWith('pzd:'))await sb('DELETE','/storage/v1/object/fotos/'+fPath(id)).catch(()=>{})};
 const shrink=file=>new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=1600,sc=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.72))};im.onerror=()=>{URL.revokeObjectURL(u);no(Error('No se pudo leer la imagen'))};im.src=u});
 // ===== Lectura de fotos con la IA gratis de Cloudflare (servidor propio: /api/leer) =====
-async function iaLeer(tipo,img){if(!navigator.onLine)throw Error('Sin señal: la lectura con IA necesita internet. Cargá los números a mano.');
+async function iaLeer(tipo,img){if(DEMO)throw Error('En la demostración la lectura con IA está apagada (funciona en la app real).');if(!navigator.onLine)throw Error('Sin señal: la lectura con IA necesita internet. Cargá los números a mano.');
  const h={'Content-Type':'application/json'};if(CLOUD){const a=await tokFresh().catch(()=>null);if(!a)throw Error('Tenés que ingresar a la app.');h.Authorization='Bearer '+a}
  let r;try{r=await fetch('/api/leer',{method:'POST',headers:h,body:JSON.stringify({tipo,img})})}catch(e){throw Error('No hay conexión con el servidor. Probá de nuevo o cargá a mano.')}
  const j=await r.json().catch(()=>({}));if(!r.ok||!j.texto)throw Error(j.error||'La IA no pudo leer la foto. Cargá los números a mano.');return j}
@@ -313,6 +314,7 @@ const H={
    const g=dupGate(k,v,id,ap);if(g)return g;ap()});e.after&&e.after($('#dr'))},
  void:i=>{const[k,id]=i.split(':'),r=S[k].find(x=>x.id===id);if(!need(E[k].m,actOf(k,'void')))return;if(!recOK(k,r))return toast('Registro fuera de tu ámbito',1);if(r.void)return toast('Ya está anulado',1);
   form('Anular · '+AUD[k],[['why','Motivo de la anulación (obligatorio)']],{},v=>{if(!v.why)return'Indicá el motivo';r.void=1;r.why=v.why;r.vby=me().name;r.vat=today()+' '+nowT();log('Anuló '+AUD[k],detOf(k,r)+' · '+v.why,brOf(k,r));save()})},
+ demoreset:()=>{if(!DEMO)return;try{localStorage.removeItem(LS)}catch(e){}location.reload()},
  cfper:v=>{const[id,p]=v.split(':');CF.per=p;H.cf(id)},
  cfcp:id=>{const c=S.cl.find(x=>x.id===id);if(c)rpCopy(clTxt(c),'Estado de cuenta')},
  cfpay:id=>{if(!need('cli','cobrar'))return;const c=S.cl.find(x=>x.id===id);if(!c)return;form('Pago de '+esc(c.name),[['amount','Monto que pagó (Bs)','number'],['date','Fecha','date'],['note','Nota (opcional)']],{date:today()},v=>{if(v.amount<=0)return'Monto inválido';
@@ -928,6 +930,26 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.p
  if(k==='date'){PZ.date=t.value||today();if(!PZ.photoNew)PZ.photo=null;pzr();pzLoad();pzDraft()}
  else if(k==='photo'){const f=t.files&&t.files[0];if(!f)return;if(!/^image\//.test(f.type))return toast('El archivo no es una imagen',1);shrink(f).then(x=>{if(!PZ)return;PZ.photo=x;PZ.photoNew=1;pzr();const id=PZ.id;return fput('pzd:'+id,x).then(()=>{if(PZ&&PZ.id===id)pzDraft()})}).catch(er=>toast(er.message||'No se pudo leer la imagen',1))}});
 if(!CLOUD)try{const x=JSON.parse(localStorage.getItem(SES)||'null'),u=x&&S.users.find(y=>y.id===x.id);if(u&&x.until>Date.now()&&u.status==='Activo'&&!needPw(u))S.me=u.id;else sesClear()}catch(e){}
-if(CLOUD)cloudBoot();else{wkNorm();seed1();tpSweep();setInterval(()=>{if(tpSweep()&&S.me)render()},30000);go()}
+// ===== Demostración: datos inventados para mostrar la app (por ejemplo a otra IA o a un asesor) =====
+function demoSeed(){const t=today(),d=n=>addD(t,-n),u=S.users.find(x=>x.root);u.name='Visitante';u.user='demo';u.pw='Demo-VIYEDI-2026';if(S.cfg.demo){S.me=u.id;return}
+ const B=n=>S.br.find(b=>b.name===n).id,LP=B('La Pampa'),CO=B('Cotoca'),RT=B('Retoño'),T=' 08:00';
+ const cl=(name,br,phone,alias)=>{const c={id:uid(),name,market:bn(br),phone:phone||'',br,st:'Aprobado',alias:alias||[]};S.cl.push(c);return c};
+ const C={rosa:cl('Doña Rosa',LP,'70000001',['Rosita']),carmen:cl('Carmen',LP,'70000002'),lucia:cl('Lucía',CO,'70000003'),marta:cl('Marta',CO,'70000004'),elena:cl('Elena',RT,'70000005')};
+ S.cl.push({id:uid(),name:'Teresa',market:'Cotoca',phone:'',br:CO,st:'Solicitado'});
+ [0,1,2,3,4].forEach(n=>S.pr.push({id:uid(),date:d(n),br:'all',price:19,by:'Visitante',at:d(n)+T}));
+ S.live.push({id:uid(),date:d(1),ticket:'005107',farm:'Granja de ejemplo',driver:'Chofer de ejemplo',birds:1000,gross:2929.6,tare:638.1,price:13.5,by:'Visitante'},{id:uid(),date:t,ticket:'008307',farm:'Otra granja',driver:'Chofer 2',birds:1000,gross:7450,tare:4780,price:14,by:'Visitante'});
+ let n=0;const rec=(c,date,w,tara)=>{const r={cl:c.id,cn:c.name,br:c.br,bn:bn(c.br),date,price:19,w,d:[tara]},k=calc(r);n++;S.rc.push({id:uid(),num:'REC-'+String(n).padStart(6,'0'),...r,time:'09:00',at:date,neto:k.neto,sub:k.sub,total:k.t,by:'Visitante'});S.cfg.n=n};
+ rec(C.lucia,d(3),[49.5],4);rec(C.lucia,d(2),[48.2],4);rec(C.lucia,d(1),[24.6],2);rec(C.lucia,t,[73.1],6);rec(C.marta,d(1),[50.3],4);rec(C.rosa,d(2),[98.4],8);rec(C.elena,d(1),[25.2],2);
+ const pay=(c,date,amount)=>S.pay.push({id:uid(),client:c.id,amount,date,time:'10:00',by:'Visitante'});pay(C.lucia,d(2),860);pay(C.lucia,d(1),400);pay(C.rosa,d(1),1700);pay(C.elena,t,440);
+ S.rp=S.rp||[];const line=(c,pide)=>{const l={id:uid(),date:t,br:c.br,cl:c.id,pide,aj:[],by:'Visitante',at:t+T};S.rp.push(l);return l};
+ const trip=(l,boxes,w,time)=>S.dp.push({id:uid(),date:t,time,br:l.br,dt:'cli',cl:l.cl,boxes,kg:+w.reduce((a,b)=>a+b,0).toFixed(2),w,rp:l.id,by:'Visitante'});
+ const a=line(C.rosa,8),b=line(C.carmen,3);line(C.lucia,2);trip(a,5,[77.36,49.68],'06:40');trip(a,3,[73.98],'07:30');trip(b,3,[74.86],'06:50');
+ const s0=S.dp.filter(x=>x.rp===b.id);b.cobs=[{id:uid(),st:'pend',cl:C.carmen.id,cn:'Carmen',br:LP,date:t,by:'Visitante',at:t+' 07:45',hist:[],dps:s0.map(x=>x.id),w:[74.86],cj:3,sinPeso:false}];
+ S.abc=[['Mortadela','unidad'],['Salchicha','paquete'],['Chorizo','paquete'],['Queso','molde'],['Pollo frito','unidad'],['Pata','kg'],['Menudencia','kg']].map(([name,unit])=>({id:uid(),name,unit,on:1}));
+ const P=nm=>S.abc.find(x=>x.name===nm).id;S.abs=[{id:'ab-'+LP+'-'+addD(t,1),br:LP,date:addD(t,1),items:[{p:P('Queso'),q:2},{p:P('Mortadela'),q:null}],note:'Si no hay queso, avisar',st:'pedido',by:'Visitante',at:t+T,hist:[]},{id:'ab-'+CO+'-'+addD(t,1),br:CO,date:addD(t,1),items:[{p:P('Salchicha'),q:3}],note:'',st:'preparado',by:'Visitante',at:t+T,hist:[],pby:'Visitante',pat:t+' 11:00'}];
+ const pw=S.wk.filter(w=>wAreas(w).includes('prod')).slice(0,4);[[0,'Pelador',376],[1,'Pelador',223],[2,'Pelador',317],[3,'Pelador',85],[3,'Champador',1001],[0,'Matador',1001]].forEach(([i,act,qty])=>pw[i]&&S.sh.push({id:uid(),date:d(1),worker:pw[i].id,act,qty,trips:[],note:'',by:'Visitante'}));
+ S.cfg.demo=1;S.me=u.id;save()}
+const demoBar=()=>{if(!DEMO||document.getElementById('dbar'))return;const b=document.createElement('div');b.id='dbar';b.setAttribute('role','status');b.innerHTML='🔍 <b>DEMOSTRACIÓN</b> · datos inventados · nada se guarda en la nube <button data-a="demoreset" style="margin-left:6px;border:0;border-radius:8px;padding:4px 10px;font-weight:800;background:#fff;cursor:pointer">Reiniciar</button>';document.body.prepend(b)};
+if(CLOUD)cloudBoot();else{wkNorm();seed1();if(DEMO){demoSeed();demoBar()}tpSweep();setInterval(()=>{if(tpSweep()&&S.me)render()},30000);go()}
 </script>
 </body></html>
