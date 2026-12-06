@@ -120,6 +120,7 @@ language sql stable security definer set search_path = public as $$
     when 'dp'  then public.puede('disp','ver') or public.puede('disp','registrar')
     when 'rp'  then public.puede('disp','ver') or public.puede('disp','registrar') or public.puede('rec','ver') or public.puede('rec','crear')  -- Cobros ve lo enviado del reparto
     when 'abs' then (select (public.mi_perfil()).id) is not null   -- abastecimiento: lista global para todos
+    when 'pap' then public.puede('pap','ver') or public.puede('pap','usar') or public.puede('cli','eliminar')  -- papelera
     when 'abc' then (select (public.mi_perfil()).id) is not null
     when 'cl'  then public.puede('cli','ver') or public.puede('cli','registrar') or public.puede('cli','cobrar') or public.puede('disp','registrar') or public.puede('rec','ver') or public.puede('rec','crear')
     when 'pay' then public.puede('cli','ver') or public.puede('cli','cobrar')
@@ -145,6 +146,7 @@ language sql stable security definer set search_path = public as $$
     when 'dp'  then public.puede('disp','registrar') or public.puede('disp','editar') or public.puede('disp','anular')
     when 'rp'  then public.puede('disp','registrar') or public.puede('disp','editar') or public.puede('disp','anular') or public.puede('rec','crear')  -- Cobros confirma o devuelve
     when 'abs' then public.puede('abs','pedir') or public.puede('abs','preparar')
+    when 'pap' then public.puede('pap','usar') or public.puede('cli','eliminar')
     when 'abc' then public.puede('abs','catalogo')
     when 'cl'  then public.puede('cli','registrar') or public.puede('cli','aprobar')
     when 'pay' then public.puede('cli','cobrar') or public.puede('cli','corregir') or public.puede('cli','anular')
@@ -178,7 +180,9 @@ create policy reg_cambiar on public.registros for update to authenticated
 drop policy if exists reg_borrar on public.registros;
 create policy reg_borrar on public.registros for delete to authenticated
   using ((col = 'pzd' and public.puede('week','modificar'))                 -- borradores de jornada
-         or (col in ('pay','cl') and public.puede('cli','eliminar') and public.suc_ok(sucursal)));  -- cobros de prueba y clientes repetidos (queda en Auditoría)
+         or (col in ('pay','cl') and public.puede('cli','eliminar') and public.suc_ok(sucursal))   -- cobros de prueba y clientes repetidos
+         or (col in ('pap','rc','live','dp','pay','cl') and public.puede('pap','usar') and public.suc_ok(sucursal))  -- pasa a la papelera (7 días)
+         or (col = 'pap' and public.puede('cli','eliminar')));
 
 drop policy if exists perf_ver on public.perfiles;
 create policy perf_ver on public.perfiles for select to authenticated
@@ -350,6 +354,14 @@ end $$;
 select cron.unschedule(jobid) from cron.job where jobname in ('vencer_permisos', 'limpiar_cuentas');
 select cron.schedule('vencer_permisos', '* * * * *', 'select public.vencer_permisos()');
 select cron.schedule('limpiar_cuentas', '*/15 * * * *', 'select public.limpiar_cuentas_sueltas()');
+
+-- Papelera: lo eliminado se guarda 7 días (data.until en milisegundos) y después se borra solo.
+create or replace function public.vaciar_papelera() returns void
+language sql security definer set search_path = public as $$
+  delete from public.registros where col = 'pap' and coalesce((data->>'until')::bigint, 0) < (extract(epoch from now()) * 1000)::bigint;
+$$;
+revoke all on function public.vaciar_papelera() from public, anon, authenticated;
+select cron.schedule('vaciar_papelera', '17 * * * *', 'select public.vaciar_papelera()');
 
 -- ================= Fotos (Storage privado) =================
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
