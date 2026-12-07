@@ -118,6 +118,7 @@ language sql stable security definer set search_path = public as $$
     when 'dsc' then public.puede('week','ver') or public.puede('week','descuentos')
     when 'live' then public.puede('live','ver') or public.puede('week','control')
     when 'dp'  then public.puede('disp','ver') or public.puede('disp','registrar')
+    when 'pf'  then public.puede('disp','ver') or public.puede('disp','registrar')   -- peso del pollo faenado
     when 'rp'  then public.puede('disp','ver') or public.puede('disp','registrar') or public.puede('rec','ver') or public.puede('rec','crear')  -- Cobros ve lo enviado del reparto
     when 'abs' then (select (public.mi_perfil()).id) is not null   -- abastecimiento: lista global para todos
     when 'pap' then public.puede('pap','ver') or public.puede('pap','usar') or public.puede('cli','eliminar')  -- papelera
@@ -144,6 +145,7 @@ language sql stable security definer set search_path = public as $$
     when 'dsc' then public.puede('week','descuentos') or public.puede('week','modificar')
     when 'live' then public.puede('live','registrar') or public.puede('live','editar') or public.puede('live','anular')
     when 'dp'  then public.puede('disp','registrar') or public.puede('disp','editar') or public.puede('disp','anular')
+    when 'pf'  then public.puede('disp','registrar') or public.puede('disp','editar')
     when 'rp'  then public.puede('disp','registrar') or public.puede('disp','editar') or public.puede('disp','anular') or public.puede('rec','crear')  -- Cobros confirma o devuelve
     when 'abs' then public.puede('abs','pedir') or public.puede('abs','preparar')
     when 'pap' then public.puede('pap','usar') or public.puede('cli','eliminar')
@@ -181,7 +183,7 @@ drop policy if exists reg_borrar on public.registros;
 create policy reg_borrar on public.registros for delete to authenticated
   using ((col = 'pzd' and public.puede('week','modificar'))                 -- borradores de jornada
          or (col in ('pay','cl') and public.puede('cli','eliminar') and public.suc_ok(sucursal))   -- cobros de prueba y clientes repetidos
-         or (col in ('pap','rc','live','dp','pay','cl') and public.puede('pap','usar') and public.suc_ok(sucursal))  -- pasa a la papelera (7 días)
+         or (col in ('pap','rc','live','dp','pay','cl','pf') and public.puede('pap','usar') and public.suc_ok(sucursal))  -- pasa a la papelera (7 días)
          or (col = 'pap' and public.puede('cli','eliminar')));
 
 drop policy if exists perf_ver on public.perfiles;
