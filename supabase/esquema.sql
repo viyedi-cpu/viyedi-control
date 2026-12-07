@@ -181,7 +181,7 @@ create policy reg_cambiar on public.registros for update to authenticated
               and (col <> 'abs' or public.puede('abs','preparar') or public.suc_ok(data->>'br')));
 drop policy if exists reg_borrar on public.registros;
 create policy reg_borrar on public.registros for delete to authenticated
-  using ((col = 'pzd' and public.puede('week','modificar'))                 -- borradores de jornada
+  using ((col in ('pzd','pz') and public.puede('week','modificar'))         -- borradores de jornada y marca de foto al cambiar la fecha
          or (col in ('pay','cl') and public.puede('cli','eliminar') and public.suc_ok(sucursal))   -- cobros de prueba y clientes repetidos
          or (col in ('pap','rc','live','dp','pay','cl','pf') and public.puede('pap','usar') and public.suc_ok(sucursal))  -- pasa a la papelera (7 días)
          or (col = 'pap' and public.puede('cli','eliminar')));
