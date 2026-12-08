@@ -15,6 +15,15 @@ No agregues ni quites ceros, no muevas la coma, no conviertas unidades. Ejemplos
 "chofer" es el nombre escrito junto a «Chofer»; si no hay, el de «Entregué conforme» o «Entregado por».
 "filas" son solo los renglones de la tabla que tienen números de peso (si la tabla está vacía o tiene texto, dejá "filas":[]).
 Si un número no se lee, poné null.`,
+  balanza: `Esta es la foto de una NOTA DE ENTREGA / NOTA DE REMISIÓN de pollo vivo pesado en BALANZA CHICA (por cajas).
+Devolvé SOLO un JSON, sin explicación, con esta forma:
+{"nro":"","filas":[[1,"peso_cajas_vacias","peso_cajas_llenas"],[2,"...","..."]],"vacias":[],"llenas":[],"neto_nota":""}
+- "filas": los renglones NUMERADOS de la tabla que tienen datos. En cada uno: el número de renglón, el peso de cajas vacías (columna «Peso Cajas», «Tara» o «Vacías») y el peso de cajas llenas con pollo (columna «PESO KG», «Bruto» o «Llenas»).
+- Si la nota NO tiene renglones numerados y los pesajes de vacías y llenas están anotados en listas separadas, dejá "filas":[] y poné cada pesaje en "vacias" y "llenas".
+- NO incluyas la fila de totales de cada columna, ni «Peso Bruto», «Destare», «Peso Neto», promedio ni precio.
+- "neto_nota": el peso neto escrito en la nota (Peso Neto / Neto).
+- Copiá cada número EXACTAMENTE como está escrito, como texto, con sus puntos y comas. No muevas la coma ni agregues ceros.
+- Si un número existe pero no se entiende, poné null en su lugar. Si el neto no se lee, "neto_nota": null.`,
   pizarra: `Foto de una pizarra de producción de un matadero de pollos, escrita a mano en español.
 Transcribí SOLO lo escrito, una línea por renglón, con este formato exacto y nada más:
 Lunes 30 de noviembre
@@ -50,7 +59,7 @@ async function leer(req, env) {
   try {
     const r = await env.AI.run(MODELO, {
       messages: [{ role: 'user', content: [{ type: 'text', text: PROMPTS[tipo] }, { type: 'image_url', image_url: { url: img } }] }],
-      max_tokens: tipo === 'nota' ? 2500 : 800, temperature: 0,
+      max_tokens: tipo === 'pizarra' ? 800 : 2500, temperature: 0,
     });
     const texto = typeof r.response === 'string' ? r.response : JSON.stringify(r.response ?? '');
     return J({ texto, usadas: q.usadas, limite: q.limite });
