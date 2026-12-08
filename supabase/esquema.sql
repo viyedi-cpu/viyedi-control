@@ -404,7 +404,7 @@ declare pid text; n int; lim int := 60; hoy date := (now() at time zone 'America
 begin
   select id into pid from public.perfiles where auth_id = auth.uid() and estado = 'Activo';
   if pid is null then raise exception 'Cuenta no activa' using errcode = '42501'; end if;
-  if tipo not in ('nota','pizarra') then raise exception 'Tipo inválido'; end if;
+  if tipo not in ('nota','pizarra','balanza') then raise exception 'Tipo inválido'; end if;
   select count(*) into n from public.ia_lecturas where (creada at time zone 'America/La_Paz')::date = hoy;
   if n >= lim then return json_build_object('ok', false, 'usadas', n, 'limite', lim); end if;
   insert into public.ia_lecturas(usuario, tipo) values (pid, tipo);
