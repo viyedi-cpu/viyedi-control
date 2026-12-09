@@ -19,7 +19,7 @@ Si un número no se lee, poné null.`,
 Devolvé SOLO un JSON, sin explicación, con esta forma:
 {"nro":"","filas":[[1,"peso_cajas_vacias","peso_cajas_llenas"],[2,"...","..."]],"vacias":[],"llenas":[],"neto_nota":""}
 - "filas": los renglones NUMERADOS de la tabla que tienen datos. En cada uno: el número de renglón, el peso de cajas vacías (columna «Peso Cajas», «Tara» o «Vacías») y el peso de cajas llenas con pollo (columna «PESO KG», «Bruto» o «Llenas»).
-- Si la nota NO tiene renglones numerados y los pesajes de vacías y llenas están anotados en listas separadas, dejá "filas":[] y poné cada pesaje en "vacias" y "llenas".
+- Si los pesajes de vacías y llenas están en listas separadas o tienen distinta cantidad (por ejemplo 3 de vacías y 5 de llenas), NO los emparejes: dejá "filas":[] y poné cada pesaje en "vacias" y "llenas".
 - NO incluyas la fila de totales de cada columna, ni «Peso Bruto», «Destare», «Peso Neto», promedio ni precio.
 - "neto_nota": el peso neto escrito en la nota (Peso Neto / Neto).
 - Copiá cada número EXACTAMENTE como está escrito, como texto, con sus puntos y comas. No muevas la coma ni agregues ceros.

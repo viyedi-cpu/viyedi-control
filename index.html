@@ -296,15 +296,16 @@ function iaNotaFill(d){const dr=$('#dr'),set=(k,v)=>{const e=dr.querySelector(`[
 // ===== Control de Balanza chica: suma de pesajes de cajas llenas − suma de cajas vacías vs. neto escrito en la nota (no cambia la nota) =====
 let BC=null;
 const bcChip=x=>x.scale!=='chica'||!x.bc?(x.scale==='grande'?'<span class="mut">Balanza grande</span>':'—'):x.bc.st==='ok'?'<span class="ch ok">🟢 Coincide</span>':x.bc.st==='inc'?'<span class="ch w">⚠ Incompleto</span>':`<span class="ch r">🔴 ${kgTxt(Math.abs(x.bc.dif))} kg de ${x.bc.st==='mas'?'más':'menos'}</span>`;
-function bcInit(vals){const b=vals.bc||{};BC={vac:(b.vac||[]).map(kgTxt),lle:(b.lle||[]).map(kgTxt),nota:b.nota!=null?kgTxt(b.nota):'',need:new Set()};if(!BC.vac.length)BC.vac=[''];if(!BC.lle.length)BC.lle=[''];bcR()}
+function bcInit(vals){const b=vals.bc||{},need=new Set(b.need||[]),m=k=>(b[k]||[]).map((v,i)=>{if(v==null){need.add(k+':'+i);return''}return kgTxt(v)});BC={vac:m('vac'),lle:m('lle'),nota:b.nota!=null?kgTxt(b.nota):'',need};if(!BC.vac.length)BC.vac=[''];if(!BC.lle.length)BC.lle=[''];bcR()}
 const bcOn=()=>{const e=$('#dr [name="scale"]');return e&&e.value==='chica'};
 function bcEval(){const L=k=>BC[k].map((v,i)=>({v:String(v).trim(),i})).filter(x=>x.v!==''||BC.need.has(k+':'+x.i)),bad=[],nums=k=>L(k).map(x=>{const n=x.v===''?null:iaNum(x.v);if(n==null||!(n>0))bad.push(k);return n}).filter(n=>n>0);
  const vac=nums('vac'),lle=nums('lle'),nota=BC.nota.trim()===''?null:iaNum(BC.nota),miss=[];
  if(!lle.length)miss.push('los pesajes de cajas llenas');if(!vac.length)miss.push('los pesajes de cajas vacías');if(nota==null||!(nota>0))miss.push('el peso neto escrito en la nota');
  const ileg=bad.length;if(ileg)miss.push(ileg===1?'1 pesaje ilegible o mal escrito':ileg+' pesajes ilegibles o mal escritos');
- const bruto=+lle.reduce((a,b)=>a+b,0).toFixed(2),tara=+vac.reduce((a,b)=>a+b,0).toFixed(2),calc=+(bruto-tara).toFixed(2),dif=nota!=null?+(nota-calc).toFixed(2):null;
- return{vac,lle,nota,bruto,tara,calc,dif,miss,ileg,st:miss.length?'inc':Math.abs(dif)<0.05?'ok':dif>0?'mas':'menos'}}
-const bcData=()=>{const e=bcEval();return{vac:e.vac,lle:e.lle,nota:e.nota,bruto:e.bruto,tara:e.tara,calc:e.calc,dif:e.dif,st:e.st,ileg:e.ileg}};
+ const bruto=+lle.reduce((a,b)=>a+b,0).toFixed(2),tara=+vac.reduce((a,b)=>a+b,0).toFixed(2),calc=Math.round((bruto-tara)*100)/100,dif=nota!=null?Math.round((nota-calc)*100)/100:null;
+ return{vac,lle,nota,bruto,tara,calc,dif,miss,ileg,st:miss.length?'inc':dif===0?'ok':dif>0?'mas':'menos'}}
+const bcRaw=k=>BC[k].map((v,i)=>({v:String(v).trim(),i})).filter(x=>x.v!==''||BC.need.has(k+':'+x.i)).map(x=>{const n=x.v===''?null:iaNum(x.v);return n>0?n:null});  // null = pesaje ilegible o mal escrito: se guarda así
+const bcData=()=>{const e=bcEval(),vac=bcRaw('vac'),lle=bcRaw('lle');return{vac,lle,need:BC.need.has('nota')&&e.nota==null?['nota']:[],nota:e.nota,bruto:e.bruto,tara:e.tara,calc:e.calc,dif:e.dif,st:e.st,ileg:e.ileg}};
 const bcMsg=(e,big)=>e.st==='inc'?`<div style="color:var(--warn);font-weight:800">⚠ Faltan datos: completá o corregí ${e.miss.join(', ')}. Hasta entonces no hay resultado.</div>`
  :`<div style="font-size:${big?20:16}px;font-weight:900;color:${e.st==='ok'?'var(--ok)':'var(--red)'}">${e.st==='ok'?'🟢 Todo coincide':`🔴 Revisar: la nota tiene ${kgTxt(Math.abs(e.dif))} kg de ${e.st==='mas'?'más':'menos'}`}</div><div class="crw"><span>Neto calculado</span><b>${kgTxt(e.calc)} kg</b></div><div class="crw"><span>Neto escrito en la nota</span><b>${kgTxt(e.nota)} kg</b></div>`;
 function bcRes(){const o=$('#bcres');if(!o)return;const e=bcEval();o.innerHTML=`<div class="crw"><span>Peso bruto <span class="mut">(suma de ${e.lle.length} pesaje${e.lle.length===1?'':'s'} de llenas)</span></span><b>${kgTxt(e.bruto)} kg</b></div><div class="crw"><span>− Tara total <span class="mut">(suma de ${e.vac.length} pesaje${e.vac.length===1?'':'s'} de vacías)</span></span><b>− ${kgTxt(e.tara)} kg</b></div><div style="border-top:2px solid var(--ink);margin:6px 0;padding-top:6px">${bcMsg(e,1)}</div>`}
@@ -509,7 +510,9 @@ const H={
   b.disabled=true;b.textContent='⏳ Leyendo los pesajes… (unos 15 segundos)';
   try{const j=await iaLeer('balanza',await shrink(f[0])),d=iaJson(j.texto);if(!d)throw Error('La IA no devolvió datos. Cargá los pesajes a mano.');
    const sv=v=>v==null||v===''?null:String(v),F=(Array.isArray(d.filas)?d.filas:[]).filter(r=>Array.isArray(r)&&(sv(r[1])!=null||sv(r[2])!=null));BC.need=new Set();
-   const raw={vac:F.length?F.map(r=>sv(r[1])):(d.vacias||[]).map(sv),lle:F.length?F.map(r=>sv(r[2])):(d.llenas||[]).map(sv)},quit=[];
+   // Si vienen las listas separadas (vacías y llenas con distinta cantidad de pesajes), se usan esas: no se emparejan tandas.
+   const lv=(Array.isArray(d.vacias)?d.vacias:[]).map(sv),ll=(Array.isArray(d.llenas)?d.llenas:[]).map(sv),useL=lv.length&&ll.length;
+   const raw={vac:useL?lv:F.length?F.map(r=>sv(r[1])):lv,lle:useL?ll:F.length?F.map(r=>sv(r[2])):ll},quit=[];
    const put=k=>{let a=raw[k];const ok=a.map(iaNum).filter(n=>n>0).sort((x,y)=>x-y),med=ok.length?ok[Math.floor((ok.length-1)/2)]:0;
     a=a.filter(v=>{const n=iaNum(v);if(med&&n>med*3){quit.push(v);return false}return true});   // subtotales de columna: se quitan
     BC[k]=a.length?a.map((v,i)=>{if(v==null||iaNum(v)==null){BC.need.add(k+':'+i);return''}return kgTxt(iaNum(v))}):[''];if(!a.length)BC.need.add(k+':0')};put('vac');put('lle');
