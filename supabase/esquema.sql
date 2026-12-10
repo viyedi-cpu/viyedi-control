@@ -129,6 +129,7 @@ language sql stable security definer set search_path = public as $$
     when 'rc'  then public.puede('rec','ver') or public.puede('rec','crear') or public.puede('cli','ver')
     when 'as'  then public.puede('trab','ver') or public.puede('trab','editar')
     when 'aud' then public.puede('aud','ver')
+    when 'gp'  then public.puede('prov','ver') or public.puede('prov','registrar')   -- pagos a proveedores (por sucursal)
     else false end
 $$;
 
@@ -159,6 +160,7 @@ language sql stable security definer set search_path = public as $$
     when 'br'  then public.puede('suc','editar')
     when 'wk'  then public.puede('trab','editar')
     when 'as'  then public.puede('trab','editar')
+    when 'gp'  then public.puede('prov','registrar') or public.puede('prov','anular')
     else false end
 $$;
 
