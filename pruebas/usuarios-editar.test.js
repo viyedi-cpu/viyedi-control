@@ -7,7 +7,7 @@ await pg.goto('http://localhost:8823/?demo');await W(pg,700);await pg.evaluate((
 const mid=await pg.evaluate(()=>S.users.find(u=>u.name==='Maira').id);
 const sel=`.card .btn[data-a="usr"][data-i="${mid}"]`;
 const box=await pg.$eval(sel,e=>{const r=e.getBoundingClientRect();return r.right<=innerWidth&&r.left>=0});ok(box,'«Editar datos y permisos» se ve entero en el celular');
-await pg.screenshot({path:'usr-b.png'});
+await pg.screenshot({path:SAL+'usr-b.png'});
 await pg.click(sel);await W(pg,400);ok((await pg.textContent('#dr .dh')).includes('Editar usuario'),'abre «Editar usuario» de Maira');
 ok((await pg.$$('#dr .pmq')).length>=12,'cada grupo de permisos tiene atajos Nada / Solo ver / Todo');
 await pg.click('#dr [data-a="pmset"][data-i="p_disp:todo"]');await pg.click('#dr [data-a="pmset"][data-i="p_live:ver"]');await pg.click('#dr #sv');await W(pg,400);
@@ -15,5 +15,5 @@ const p=await pg.evaluate(id=>S.users.find(u=>u.id===id).perms,mid);ok(p.disp.jo
 ok((await pg.textContent('#mn')).includes('Reparto y despachos'),'la tarjeta muestra lo que puede hacer');
 await pg.click('.card:has-text("Maira") p');await W(pg,300);ok((await pg.textContent('#dr .dh')).includes('Editar usuario'),'tocar la tarjeta también abre la edición');await pg.click('#dr [data-a="close"]');await W(pg);
 ok(!!(await pg.$(`[data-a="tpu"][data-i="${mid}"]`)),'botón «Permisos por unos días» visible');
-await pg.click(`[data-a="tpu"][data-i="${mid}"]`);await W(pg,400);await pg.screenshot({path:'usr-c.png'});ok((await pg.textContent('#dr')).length>50,'abre permisos temporales');
+await pg.click(`[data-a="tpu"][data-i="${mid}"]`);await W(pg,400);await pg.screenshot({path:SAL+'usr-c.png'});ok((await pg.textContent('#dr')).length>50,'abre permisos temporales');
 ok(!errs.length,'sin errores '+errs);await b.close();srv.close()})();
