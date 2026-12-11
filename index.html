@@ -92,6 +92,7 @@ tbody tr:hover{background:var(--sel-bg)}
 <script>
 // Supabase de VIYEDI. La clave publicable es pública por diseño: la seguridad está en las reglas (RLS) de la base de datos.
 const SB_URL='https://ocduttkmlsnzrydrxwgb.supabase.co',SB_KEY='sb_publishable_9-zpE5B4phsUDwEdAH-VhA_jHbc8MgP';
+const ABQ=new URLSearchParams(location.search);  // ?ab=sucursal&abd=fecha: viene de un aviso de Abastecimiento
 const DEMO=/[?&]demo\b/.test(location.search);  // ?demo = demostración con datos de ejemplo: sin contraseña, sin nube, no ve nada real
 const CLOUD=!DEMO&&!/[?&]local\b/.test(location.search);  // ?local = modo sin nube (solo para pruebas)
 const $=s=>document.querySelector(s),LS=CLOUD?'viyedi-control-nube':DEMO?'viyedi-demo':'viyedi-control-v1',LS_OLD='viyedi-claude-1';
@@ -236,7 +237,7 @@ async function cLnext(){const v=$('#lu').value.trim().toLowerCase();if(!v)return
 async function cIn(){if(!CLU)return H.lback();const pw=$('#lp').value,rem=!!($('#rem')&&$('#rem').checked);if(!pw)return toast('Escribí tu contraseña',1);
  try{tokSet(tokOf(await sbAuth('token?grant_type=password',{email:uMail(CLU.user),password:pw}),rem))}catch(e){return toast(e.status===400?'Contraseña incorrecta':'No hay conexión con el servidor',1)}
  try{await cloudLoad()}catch(e){tokSet(null);return toast(e.message||'No se pudieron cargar los datos',1)}
- LUP=null;CLU=null;pg='inicio';location.hash='';afterLogin(true);render()}
+ LUP=null;CLU=null;pg='inicio';location.hash=ABQ.get('ab')?'abastecimiento':'';afterLogin(true);render()}
 async function cNpw(){const a=$('#np1').value,b=$('#np2').value,rem=!!($('#rem')&&$('#rem').checked);if(!CLU)return H.lback();
  if(a.length<8)return toast('La contraseña debe tener al menos 8 caracteres',1);if(PW_INI.includes(a))return toast('Elegí una contraseña distinta de la inicial',1);if(a!==b)return toast('Las contraseñas no coinciden',1);
  try{const j=await sbAuth('signup',{email:uMail(CLU.user),password:a});if(!j.access_token)throw Error('No se pudo crear la contraseña');tokSet(tokOf(j,rem))}catch(e){return toast(e.code==='user_already_exists'?'Esta cuenta ya tiene contraseña. Tocá «Cambiar de usuario» y volvé a ingresar.':(e.message||'No se pudo crear la contraseña'),1)}
@@ -664,7 +665,7 @@ const H={
  phzoom:()=>{if(!LPH)return;LPH.zoom=!LPH.zoom;phR()},
  lph:async id=>{if(!need('live','boleta'))return;const r=S.live.find(x=>x.id===id);if(!r)return;let d=null;try{d=await fget(id)}catch(e){}
   $('#dr').innerHTML=`<div class="dh"><b>Nota de remisión ${esc(r.ticket||'s/n')} · ${esc(r.farm)}</b><button class="x" data-a="close">✕</button></div>`+(d?`<img src="${d}" alt="Foto de la nota de remisión" style="width:100%;border-radius:12px;border:1px solid var(--line)"><p><a class="btn o" href="${d}" download="nota-${esc(r.date)}-${esc(r.ticket||'sn')}.jpg">Descargar foto</a></p>`:'<p class="mut">La foto no está en este dispositivo. Se guarda en el teléfono o computadora donde se cargó.</p>')+`<p class="mut">${r.date} · ${r.birds} pollos · bruto ${r.gross} kg · tara ${r.tare} kg</p>`;$('#dr').classList.add('on','wide');$('#bd').classList.add('on')},
- out:()=>{GP.br='';CU.br='';CF.br='';CF.q='';if(CLOUD)return cOut();log('Cierre de sesión',me().name);sesClear();S.me=null;LUP=null;close();render()},
+ out:()=>{GP.br='';CU.br='';CF.br='';CF.q='';if(CLOUD&&PST.st==='on'){PST.st='?';pushOff(1)}if(CLOUD)return cOut();log('Cierre de sesión',me().name);sesClear();S.me=null;LUP=null;close();render()},
  det:i=>{const[k,id]=i.split(':'),r=S[k].find(x=>x.id===id);if(!recOK(k,r))return toast('Registro fuera de tu ámbito',1);$('#dr').innerHTML=`<div class="dh"><b>Detalle · ${AUD[k]}</b><button class="x" data-a="close">✕</button></div><p><b>${fmt(r.amount)}</b> · ${wn(r.worker)}</p><p>${esc(r.kind||'')} ${esc(r.detail||r.reason)}</p><p class="mut">Registró ${esc(r.by)} el ${r.date} a las ${r.time||'—'}${r.br?' · '+bn(r.br):''}${r.void?' · ANULADO: '+esc(r.why):''}</p>`;$('#dr').classList.add('on');$('#bd').classList.add('on')},
  menu:()=>{$('#sd').classList.toggle('open');$('#bd').classList.toggle('on')},close:()=>{if(PZ){clearTimeout(pzTm);pzDraft();PZ=null;close();render();return}close()},
  nav:i=>{location.hash=i},
@@ -877,10 +878,10 @@ const V={
   +(ks?`<div class="sec">Hoy</div><div class="g">${ks}</div>`:'')
   +(bs?`<div class="sec">Entregas de hoy por sucursal</div><div class="g">${bs}</div>`:'')
   +(ATN?'':`<div class="sec">Atención</div><div class="card"><p class="mut" style="margin-top:0">${S.br.some(b=>!b.on)?'Hay sucursales inactivas: no se pueden usar en operaciones nuevas.':(bkAlert()?'':'Sin alertas.')} ${p&&can('cli','aprobar')?'Tenés clientes esperando aprobación.':''}${bkAlert()}${abAlert()}${cobAlert()}${(S.pzd||[]).length&&can('week','modificar')?` Hay ${S.pzd.length} borrador(es) de jornada sin aceptar: <a href="#jornadas">ver en Jornadas</a>.`:''}</p>${me().root?'<button class="btn o" data-a="demo">Cargar trabajadores de ejemplo</button>':''}</div>`)},
- abastecimiento(){if(!AB.date)AB.date=addD(today(),1);abSeed();const d=AB.date,mine=brs(),cp=can('abs','pedir'),pr=can('abs','preparar'),cg=can('abs','catalogo'),cat=abCat();
+ abastecimiento(){if(ABQ.get('ab')){AB.br=ABQ.get('ab');if(/^\d{4}-\d{2}-\d{2}$/.test(ABQ.get('abd')||''))AB.date=ABQ.get('abd');ABQ.delete('ab');ABQ.delete('abd');try{history.replaceState(null,'',location.pathname+(ABQ.toString()?'?'+ABQ:'')+location.hash)}catch(e){}}if(!AB.date)AB.date=addD(today(),1);abSeed();const d=AB.date,mine=brs(),cp=can('abs','pedir'),pr=can('abs','preparar'),cg=can('abs','catalogo'),cat=abCat();
   if(!AB.br||!mine.some(b=>b.id===AB.br))AB.br=(mine[0]||{}).id||'';const my=AB.br?abReq(AB.br,d):null,lock=my&&my.st!=='pedido';
   const dayBtn=(v,t)=>`<button class="btn${d===v?'':' o'}" data-a="abd" data-i="${v}">${t}</button>`;
-  return hd('📦 Abastecimiento','Lo que le falta a cada sucursal · todos ven la lista')
+  return hd('📦 Abastecimiento','Lo que le falta a cada sucursal · todos ven la lista')+pushCard()
   +`<div class="card"><div class="seg">${dayBtn(today(),'Hoy')}${dayBtn(addD(today(),1),'Mañana')}<input type="date" data-ab="date" class="fi" value="${d}" style="max-width:180px;margin:0"></div><p class="mut" style="margin:8px 0 0">Pedidos para <b>${abDay(d)||fd(d)}</b> (${fd(d)})</p></div>`
   +(cp&&AB.br?`<div class="card" style="border:2px solid var(--brand)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:18px">¿Qué le falta a ${mine.length>1?`<select data-ab="br" style="font:inherit;font-weight:800;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg)">${mine.map(b=>`<option value="${esc(b.id)}"${b.id===AB.br?' selected':''}>${esc(b.name)}</option>`).join('')}</select>`:esc(bn(AB.br))}?</b>${my?`<span class="ch ${AB_ST[my.st][1]}">${AB_ST[my.st][0]}</span>`:''}</div>
     ${lock?'<p class="mut">Ya está preparado: no se puede cambiar. Si falta algo más, avisá a quien prepara.</p>':'<p class="mut">Tocá lo que falta. La cantidad es opcional: si no sabés cuánto, dejala vacía.</p>'}
@@ -1457,6 +1458,41 @@ Object.assign(H,{
 document.addEventListener('input',e=>{if(e.target.id==='bkc'){const b=$('#bkgo');if(b)b.disabled=e.target.value.trim()!=='REEMPLAZAR'}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='bkf'&&t.files&&t.files[0]){const f=t.files[0];if(f.size>25e6)return H.bkread('x'.repeat(25e6+1));const r=new FileReader();r.onload=()=>H.bkread(String(r.result));r.onerror=()=>H.bkread('');r.readAsText(f)}});
 V.cuaderno=cuView;
+// ===== Avisos push (Abastecimiento). Cada persona los activa en su celular; quién recibe qué lo elige el administrador.
+const VAPID_PUB='BCsJkFy61JA7QQHgVGhxGT3CnSFLympwNmuEfeuss_rklrkAfo9PsILZSMyUv0K3DpocmAz5agSoKcayUCIK7lw';
+let PST={st:'?'},PCONF=null,PSUBS=null,PED=null;
+const pushIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const u8=b=>{b=b.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return Uint8Array.from(atob(b),c=>c.charCodeAt(0))};
+async function pushEstado(){let st='no';try{if(pushIOS())st='ios';else if(!pushOK())st='no';else{const r=await navigator.serviceWorker.getRegistration();const s=r&&await r.pushManager.getSubscription();st=s?'on':Notification.permission==='denied'?'bloq':'off'}}catch(e){st='off'}
+ if(st!==PST.st){PST.st=st;if(pg==='abastecimiento'&&!$('#dr.on'))render()}}
+function pushCard(){if(!CLOUD||!S.me)return'';setTimeout(pushEstado,0);const st=PST.st,adm=can('usr','editar');
+ const txt={on:'✅ Activadas en este celular',off:'Desactivadas en este celular',bloq:'Bloqueadas en este celular: habilitalas en los ajustes del navegador (Notificaciones → permitir para VIYEDI)',ios:'En iPhone primero hay que agregar VIYEDI a la pantalla de inicio',no:'Este navegador no permite avisos',['?']:'…'}[st];
+ return`<div class="card" style="border:2px solid ${st==='on'?'var(--ok)':'var(--line)'}"><div class="crw" style="align-items:center;flex-wrap:wrap;gap:8px"><span><b>🔔 Avisos en el celular</b><br><span class="mut">${esc(txt)}</span></span><span style="display:flex;gap:6px;flex-wrap:wrap">${st==='on'?'<button class="btn o" data-a="pushoff">Desactivar</button>':st==='ios'?'<button class="btn" data-a="pushios">Cómo activarlas</button>':st==='no'?'':'<button class="btn" data-a="pushon">Activar notificaciones</button>'}${adm?'<button class="btn o" data-a="pushcfg">⚙️ Quién recibe</button>':''}</span></div></div>`}
+async function pushOn(){if(pushIOS())return H.pushios();if(!pushOK())return toast('Este navegador no permite avisos. Probá con Chrome.',1);
+ let p=Notification.permission;if(p!=='granted')p=await Notification.requestPermission();if(p!=='granted'){PST.st=p==='denied'?'bloq':'off';render();return toast(p==='denied'?'Bloqueaste los avisos: habilitalos en los ajustes del navegador':'No se activaron los avisos',1)}
+ try{const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(()=>no(Error('La app todavía no terminó de instalarse: recargá y probá de nuevo')),8000))]);
+  const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUB)}),j=sub.toJSON();
+  await sb('POST','/rest/v1/push_subs?on_conflict=endpoint',{endpoint:j.endpoint,perfil:me().id,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:navigator.userAgent.slice(0,120)},{Prefer:'resolution=merge-duplicates,return=minimal'});
+  log('Activó avisos en el celular',me().name);PST.st='on';render();toast('Avisos activados ✓')}catch(e){toast('No se pudieron activar: '+(e.message||e),1)}}
+async function pushOff(q){try{const r=await navigator.serviceWorker.getRegistration(),s=r&&await r.pushManager.getSubscription();if(s){const ep=s.endpoint;await s.unsubscribe().catch(()=>{});if(CLOUD&&TOK)await sb('DELETE','/rest/v1/push_subs?endpoint=eq.'+encodeURIComponent(ep)).catch(()=>{})}}catch(e){}if(!q){PST.st='off';render();toast('Avisos desactivados en este celular')}}
+async function pushCfg(){if(!can('usr','editar'))return;try{const[c,ss]=await Promise.all([sb('GET','/rest/v1/push_conf?id=eq.1&select=data'),sb('GET','/rest/v1/push_subs?select=perfil')]);PCONF=(c&&c[0]&&c[0].data)||{};PSUBS=new Set((ss||[]).map(x=>x.perfil))}catch(e){return toast('No se pudo leer la configuración: '+e.message,1)}
+ PED=JSON.parse(JSON.stringify({abs:PCONF.abs||{},rec:{on:true,hora:'11:30',users:[],...(PCONF.rec||{})}}));pushCfgR()}
+const pushPuede=(u,br)=>u.root||((u.scope==='all'||(u.scope||[]).includes(br))&&['pedir','preparar','catalogo'].some(a=>(u.perms.abs||[]).includes(a)));
+function pushCfgR(){const U=S.users.filter(u=>u.status==='Activo').sort((a,b)=>a.name.localeCompare(b.name)),cel=u=>PSUBS&&PSUBS.has(u.id)?' <span class="ch ok">📱 activó avisos</span>':' <span class="ch">sin activar</span>';
+ $('#dr').innerHTML=`<div class="dh"><b>⚙️ Avisos de Abastecimiento</b><button class="x" data-a="close">✕</button></div><p class="mut" style="margin-top:0">Elegir a alguien solo hace que le llegue el aviso: no le da acceso a otra sucursal ni le cambia los permisos. A cada persona le tiene que aparecer «📱 activó avisos» (lo activa en su celular).</p>
+ <div class="card"><b>1 · Pedido nuevo</b><p class="mut" style="margin:4px 0">Llega cuando una sucursal termina de anotar un pedido (2 minutos después del último cambio). Solo a quien elijas y tenga Abastecimiento en esa sucursal.</p>
+ ${S.br.filter(b=>b.on).map(b=>`<details style="margin:6px 0" open><summary><b>${esc(b.name)}</b> <span class="mut">(${(PED.abs[b.id]||[]).length} elegidos)</span></summary>${U.map(u=>{const okp=pushPuede(u,b.id);return`<label class="ck" style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" data-pca="${esc(b.id)}" value="${esc(u.id)}"${(PED.abs[b.id]||[]).includes(u.id)?' checked':''}><span>${esc(u.name)}${cel(u)}${okp?'':' <span class="ch w">no le llega: sin Abastecimiento en esta sucursal</span>'}</span></label>`}).join('')}</details>`).join('')}</div>
+ <div class="card"><b>2 · Recordatorio diario</b><p class="mut" style="margin:4px 0">«¿Qué falta en tu sucursal? No te olvidés de anotar los productos que faltan en Abastecimiento». Lo manda el servidor a la hora de Bolivia, aunque nadie tenga VIYEDI abierto.</p>
+ <label class="ck"><input type="checkbox" id="pcron"${PED.rec.on?' checked':''}> Activado</label><label>Hora (Bolivia)<input type="time" id="pchora" class="fi" value="${esc(PED.rec.hora||'11:30')}" style="max-width:160px"></label>
+ ${U.map(u=>`<label class="ck" style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" data-pcr="1" value="${esc(u.id)}"${PED.rec.users.includes(u.id)?' checked':''}><span>${esc(u.name)}${cel(u)}</span></label>`).join('')}</div>
+ <button class="btn" data-a="pushsave" style="width:100%;font-size:18px">Guardar</button>`;$('#dr').classList.remove('wide');$('#dr').classList.add('on');$('#bd').classList.add('on')}
+async function pushSave(){if(!can('usr','editar')||!PED)return;const d=$('#dr'),abs={};S.br.forEach(b=>{const L=[...d.querySelectorAll(`[data-pca="${CSS.escape(b.id)}"]:checked`)].map(e=>e.value);if(L.length)abs[b.id]=L});
+ const hora=($('#pchora').value||'').slice(0,5);if(!/^\d{2}:\d{2}$/.test(hora))return toast('Elegí una hora válida',1);
+ const data={...PCONF,abs,rec:{on:$('#pcron').checked,hora,users:[...d.querySelectorAll('[data-pcr]:checked')].map(e=>e.value)}};
+ try{await sb('PATCH','/rest/v1/push_conf?id=eq.1',{data,actualizado:new Date().toISOString(),por:me().name},{Prefer:'return=minimal'});PCONF=data;log('Configuró avisos de Abastecimiento',Object.entries(abs).map(([b,L])=>bn(b)+': '+L.length).join(', ')+` · recordatorio ${data.rec.on?hora:'desactivado'} (${data.rec.users.length})`);close();toast('Guardado ✓')}catch(e){toast('No se pudo guardar: '+e.message,1)}}
+Object.assign(H,{pushon:()=>pushOn(),pushoff:()=>pushOff(),pushcfg:()=>pushCfg(),pushsave:()=>pushSave(),
+ pushios:()=>{$('#dr').innerHTML=`<div class="dh"><b>🔔 Avisos en iPhone</b><button class="x" data-a="close">✕</button></div><div class="df"><p>En iPhone los avisos funcionan solo si VIYEDI está agregada a la pantalla de inicio (iOS 16.4 o más nuevo):</p><ol style="font-size:17px;line-height:1.6"><li>Abrí VIYEDI en <b>Safari</b>.</li><li>Tocá el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li><li>Elegí <b>«Agregar a pantalla de inicio»</b> y tocá <b>Agregar</b>.</li><li>Cerrá Safari y abrí VIYEDI desde el <b>ícono nuevo</b> de la pantalla de inicio.</li><li>Entrá a <b>Abastecimiento</b> y tocá <b>Activar notificaciones</b>. Aceptá el permiso.</li></ol></div>`;$('#dr').classList.add('on');$('#bd').classList.add('on')}});
 // ===== Cobranza: abonos y boletas. Una sola cuenta por cliente: saldo = recibos (ventas confirmadas) − pagos. Todo en centavos.
 // La boleta es el mismo registro del abono (pay.bol): se guarda junto o no se guarda; nunca queda una boleta o un abono suelto.
 let AB2=null,BOLS=0;
