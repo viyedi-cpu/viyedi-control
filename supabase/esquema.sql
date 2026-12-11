@@ -117,7 +117,7 @@ language sql stable security definer set search_path = public as $$
     when 'adv' then public.puede('week','ver') or public.puede('week','adelantos')
     when 'dsc' then public.puede('week','ver') or public.puede('week','descuentos')
     when 'live' then public.puede('live','ver') or public.puede('week','control')
-    when 'dp'  then public.puede('disp','ver') or public.puede('disp','registrar')
+    when 'dp'  then public.puede('disp','ver') or public.puede('disp','registrar') or public.puede('rec','ver') or public.puede('rec','crear')   -- las pesadas se ven en el Cuaderno de la sucursal
     when 'pf'  then public.puede('disp','ver') or public.puede('disp','registrar')   -- peso del pollo faenado
     when 'rp'  then public.puede('disp','ver') or public.puede('disp','registrar') or public.puede('rec','ver') or public.puede('rec','crear')  -- Cobros ve lo enviado del reparto
     when 'abs' then (select (public.mi_perfil()).id) is not null   -- abastecimiento: lista global para todos
@@ -172,7 +172,7 @@ alter table public.registros enable row level security;
 
 drop policy if exists reg_ver on public.registros;
 create policy reg_ver on public.registros for select to authenticated
-  using ((public.puede_ver(col) or (col <> 'aud' and public.puede_escribir(col))) and public.suc_ok(sucursal));
+  using ((public.puede_ver(col) or (col <> 'aud' and public.puede_escribir(col))) and (public.suc_ok(sucursal) or (col = 'pr' and sucursal = 'all')));   -- el precio general (todas las sucursales) lo ve cualquier cuenta
 drop policy if exists reg_crear on public.registros;
 create policy reg_crear on public.registros for insert to authenticated
   with check (public.puede_escribir(col) and public.suc_ok(sucursal)
