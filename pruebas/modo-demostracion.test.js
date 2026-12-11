@@ -1,0 +1,20 @@
+const ROOT=require('path').resolve(__dirname,'..'),SAL=require('path').join(__dirname,'salida')+'/',DATOS=require('path').join(__dirname,'datos')+'/';require('fs').mkdirSync(SAL,{recursive:true});
+const {chromium,devices}=require('playwright');const http=require('http'),fs=require('fs');
+const OUT=SAL;
+const srv=http.createServer((q,r)=>{r.writeHead(200,{'content-type':'text/html'});fs.createReadStream(ROOT+'/index.html').pipe(r)}).listen(8819);
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};const W=(p,t=300)=>p.waitForTimeout(t);
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext(devices['Galaxy S9+']);const pg=await ctx.newPage();const errs=[],net=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept());
+pg.on('request',r=>{if(r.url().includes('supabase'))net.push(r.url())});
+await pg.goto('http://localhost:8819/?demo');await W(pg,800);
+ok(!(await pg.$('#lu'))&&(await pg.textContent('#mn')).includes('Visitante'),'entra directo, sin usuario ni contraseña');
+ok((await pg.textContent('#dbar')).includes('DEMOSTRACIÓN'),'franja «DEMOSTRACIÓN · datos inventados»');
+const pages=['inicio','abastecimiento','reparto','logistica','pollo','jornadas','semana','clientes','recibos','sucursales','trabajadores','usuarios','auditoria','respaldo','reportes'];
+for(const p of pages){await pg.evaluate(p=>location.hash=p,p);await W(pg,250);const t=await pg.textContent('#mn');if(t.includes('No tenés permiso'))console.log('sin permiso',p)}
+ok(!errs.length,'recorre las '+pages.length+' pantallas sin errores '+errs);
+await pg.evaluate(()=>location.hash='recibos');await W(pg,300);ok((await pg.textContent('#mn')).includes('Carmen'),'Cobros: hay una entrega de ejemplo «por cobrar» (Carmen)');
+await pg.evaluate(()=>location.hash='clientes');await W(pg,300);await pg.evaluate(()=>H.cf(S.cl.find(c=>c.name==='Lucía').id));await W(pg);ok((await pg.textContent('#dr')).includes('Debe hoy'),'cuenta de ejemplo de Lucía');
+await pg.screenshot({path:OUT+'demo-1.png'});
+ok(!net.length,'no se conecta a la nube real ('+net.length+' pedidos)');
+const real=await pg.evaluate(()=>[localStorage.getItem('viyedi-control-nube'),localStorage.getItem('viyedi-auth')]);ok(!real[0]&&!real[1],'no toca datos ni sesión de la app real');
+await pg.click('#dr [data-a="close"]');await W(pg);await pg.click('#dbar [data-a="demoreset"]');await W(pg,800);ok((await pg.textContent('#mn')).includes('Visitante'),'«Reiniciar» vuelve a los datos de ejemplo');
+await b.close();srv.close()})();
