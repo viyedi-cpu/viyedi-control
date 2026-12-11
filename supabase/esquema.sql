@@ -418,3 +418,121 @@ begin
 end $$;
 revoke all on function public.ia_cupo(text) from public, anon;
 grant execute on function public.ia_cupo(text) to authenticated;
+
+-- ================= Avisos push de Abastecimiento =================
+-- Suscripciones de cada celular, configuración (quién recibe), cola de avisos y registro de envíos (evita repetir).
+create extension if not exists pg_net;
+
+create table if not exists public.push_subs(
+  endpoint text primary key,
+  perfil text not null references public.perfiles(id) on delete cascade,
+  p256dh text not null, auth text not null, ua text,
+  creado timestamptz not null default now());
+alter table public.push_subs enable row level security;
+drop policy if exists ps_propias on public.push_subs;
+create policy ps_propias on public.push_subs for all to authenticated
+  using (perfil = (public.mi_perfil()).id) with check (perfil = (public.mi_perfil()).id);
+drop policy if exists ps_admin_ver on public.push_subs;
+create policy ps_admin_ver on public.push_subs for select to authenticated using (public.puede_base('usr','editar'));  -- para ver quién activó avisos
+
+-- Una sola fila: {"abs":{"b1":["u3",...]}, "rec":{"on":true,"hora":"11:30","users":[...]}}
+create table if not exists public.push_conf(
+  id int primary key default 1 check (id = 1),
+  data jsonb not null default '{}'::jsonb,
+  actualizado timestamptz not null default now(), por text);
+insert into public.push_conf(id, data) values (1, '{"abs":{},"rec":{"on":true,"hora":"11:30","users":[]}}') on conflict (id) do nothing;
+alter table public.push_conf enable row level security;
+drop policy if exists pc_ver on public.push_conf;
+create policy pc_ver on public.push_conf for select to authenticated using ((public.mi_perfil()).id is not null);
+drop policy if exists pc_cambiar on public.push_conf;
+create policy pc_cambiar on public.push_conf for update to authenticated
+  using (public.puede_base('usr','editar')) with check (public.puede_base('usr','editar'));
+
+create table if not exists public.push_cola(
+  clave text primary key, tipo text not null, br text, ref text,
+  listo_en timestamptz not null, hecho boolean not null default false, tomado timestamptz,
+  creado timestamptz not null default now());
+alter table public.push_cola enable row level security;   -- sin políticas: solo el servidor
+
+create table if not exists public.push_envios(
+  clave text not null, endpoint text not null, perfil text, estado text,
+  enviado timestamptz not null default now(), primary key (clave, endpoint));
+alter table public.push_envios enable row level security;
+drop policy if exists pe_ver on public.push_envios;
+create policy pe_ver on public.push_envios for select to authenticated using (public.puede_base('usr','editar'));
+
+create table if not exists public.push_secreto(id int primary key default 1 check (id = 1), url text, clave text);
+alter table public.push_secreto enable row level security;  -- sin políticas: nadie la lee desde la app
+
+-- Pedido de Abastecimiento guardado con productos: se anota el aviso y se manda 2 minutos después del ÚLTIMO cambio
+-- (así no avisa mientras lo están escribiendo). Un aviso por pedido: si ya salió, no se repite.
+create or replace function public.push_abs_trg() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.col = 'abs' and coalesce(new.data->>'st','') = 'pedido' and jsonb_array_length(coalesce(new.data->'items','[]'::jsonb)) > 0 then
+    insert into public.push_cola(clave, tipo, br, ref, listo_en)
+    values ('abs:' || new.id, 'abs', new.data->>'br', new.id, now() + interval '2 minutes')
+    on conflict (clave) do update set listo_en = now() + interval '2 minutes' where push_cola.hecho = false;
+  end if;
+  return new;
+end $$;
+drop trigger if exists push_abs on public.registros;
+create trigger push_abs after insert or update on public.registros for each row
+  when (new.col = 'abs') execute function public.push_abs_trg();
+
+-- Destinatarios y textos de los avisos listos. Toma los avisos de forma atómica (no los devuelve dos veces).
+create or replace function public.push_tomar()
+returns table(clave text, titulo text, cuerpo text, url text, perfil text, endpoint text, p256dh text, auth text)
+language plpgsql security definer set search_path = public as $$
+declare c record; conf jsonb; hoy date := (now() at time zone 'America/La_Paz')::date; n int; bn text;
+begin
+  select data into conf from public.push_conf where id = 1;
+  for c in update public.push_cola q set hecho = true, tomado = now()
+           where q.hecho = false and q.listo_en <= now() returning q.* loop
+    if c.tipo = 'abs' then
+      select coalesce(sum(jsonb_array_length(coalesce(r.data->'items','[]'::jsonb))),0) into n from public.registros r
+        where r.col = 'abs' and r.data->>'br' = c.br and r.data->>'st' = 'pedido' and r.data->>'date' >= hoy::text;
+      select r.data->>'name' into bn from public.registros r where r.col = 'br' and r.id = c.br;
+      return query select c.clave, 'VIYEDI Control'::text,
+          'Abastecimiento · ' || coalesce(bn,'Sucursal') || ': nuevo pedido registrado. Hay ' || n || (case when n = 1 then ' solicitud pendiente' else ' solicitudes pendientes' end),
+          './?ab=' || c.br || '&abd=' || coalesce((select r.data->>'date' from public.registros r where r.col='abs' and r.id=c.ref),'') || '#abastecimiento',
+          p.id, s.endpoint, s.p256dh, s.auth
+        from public.perfiles p join public.push_subs s on s.perfil = p.id
+        where p.estado = 'Activo'
+          and coalesce(conf->'abs'->c.br, '[]'::jsonb) ? p.id                                   -- elegido para esa sucursal
+          and (p.raiz or p.ambito = '"all"'::jsonb or p.ambito ? c.br)                           -- y con esa sucursal en su cuenta
+          and (p.raiz or coalesce(p.permisos->'abs','[]'::jsonb) ?| array['pedir','preparar','catalogo']);  -- y con Abastecimiento
+    elsif c.tipo = 'rec' then
+      return query select c.clave, 'VIYEDI Control'::text,
+          '¿Qué falta en tu sucursal? No te olvidés de anotar los productos que faltan en Abastecimiento'::text, './#abastecimiento'::text,
+          p.id, s.endpoint, s.p256dh, s.auth
+        from public.perfiles p join public.push_subs s on s.perfil = p.id
+        where p.estado = 'Activo' and coalesce(conf->'rec'->'users','[]'::jsonb) ? p.id;
+    end if;
+  end loop;
+end $$;
+revoke all on function public.push_tomar() from public, anon, authenticated;
+
+-- Cada minuto: agenda el recordatorio del día (hora de Bolivia, ventana de 10 minutos, una vez por día) y,
+-- si hay avisos listos, llama a la función de envío.
+create or replace function public.push_tick() returns void
+language plpgsql security definer set search_path = public as $$
+declare conf jsonb; ahora timestamp := now() at time zone 'America/La_Paz'; h time; s record;
+begin
+  select data into conf from public.push_conf where id = 1;
+  if coalesce((conf->'rec'->>'on')::boolean, false) and coalesce(conf->'rec'->>'hora','') ~ '^\d{1,2}:\d{2}$' then
+    h := (conf->'rec'->>'hora')::time;
+    if ahora::time >= h and ahora::time < h + interval '10 minutes' then
+      insert into public.push_cola(clave, tipo, listo_en) values ('rec:' || ahora::date, 'rec', now()) on conflict (clave) do nothing;
+    end if;
+  end if;
+  if exists(select 1 from public.push_cola where hecho = false and listo_en <= now()) then
+    select * into s from public.push_secreto where id = 1;
+    if s.url is not null then
+      perform net.http_post(url := s.url, headers := jsonb_build_object('x-viyedi', s.clave, 'Content-Type', 'application/json'), body := '{}'::jsonb, timeout_milliseconds := 20000);
+    end if;
+  end if;
+end $$;
+revoke all on function public.push_tick() from public, anon, authenticated;
+select cron.unschedule(jobid) from cron.job where jobname = 'push_tick';
+select cron.schedule('push_tick', '* * * * *', 'select public.push_tick()');
