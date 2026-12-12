@@ -433,9 +433,12 @@ function pfR(){const bs=brs(),seg=v=>`<button type="button" class="btn${String(P
  <p class="mut" id="pfst" style="margin:4px 0">Se guarda solo mientras pesás.</p>
  <button class="btn" data-a="pfok" style="width:100%">✓ Terminar y guardar</button><div class="card" style="margin:8px 0 0;padding:10px"><b>📄 PDF solo pesos</b> <span class="mut">(sin plata: para mandar el pesaje)</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><button type="button" class="btn y" data-a="pfpdf" data-i="sh:p">📤 Compartir</button><button type="button" class="btn o" data-a="pfpdf" data-i="dl:p">⬇️ Descargar</button></div></div><div class="card" style="margin:8px 0 0;padding:10px;border:2px solid var(--brand)"><b>📄 PDF completo</b> <span class="mut">(con precio, plata, costo del pollo vivo y margen)</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><button type="button" class="btn" data-a="pfpdf" data-i="sh:c">📤 Compartir</button><button type="button" class="btn o" data-a="pfpdf" data-i="dl:c">⬇️ Descargar</button></div></div>${S.pf&&S.pf.some(x=>x.id===PF.id)?`<button class="btn od" data-a="papdel" data-i="pf:${PF.id}" style="width:100%;margin-top:8px">✖ Eliminar este pesaje (papelera 7 días)</button>`:''}</div>`;pfTot()}
 // PDF del pesaje (jsPDF incluido en la app: funciona sin internet)
-const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(Error('No se pudo cargar '+src));document.head.appendChild(e)});
+const LJ={};  // cada archivo se carga una sola vez; si falla (sin señal), se puede reintentar
+const loadJs=src=>LJ[src]||(LJ[src]=new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{delete LJ[src];e.remove();no(Error('No se pudo cargar '+src+': revisá la señal y probá de nuevo'))};document.head.appendChild(e)}));
+// PDF: siempre las dos piezas (jsPDF y la de tablas). Antes, si ya estaba jsPDF (p. ej. por la boleta), no se cargaba la de tablas.
+async function pdfLib(){if(!window.jspdf)await loadJs('vendor/jspdf.umd.min.js');if(!(window.jspdf.jsPDF.API&&window.jspdf.jsPDF.API.autoTable))await loadJs('vendor/jspdf.plugin.autotable.min.js')}
 async function pfPdf(r,mode,full){const k=pfCalc(r);if(!k.n)return toast('Todavía no hay pesadas',1);if(full&&!(k.pv>0))return toast('Para el PDF completo poné el «Precio de venta por kg»',1);
- if(!window.jspdf){await loadJs('vendor/jspdf.umd.min.js');await loadJs('vendor/jspdf.plugin.autotable.min.js')}
+ await pdfLib();
  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=210,M=14,ink=[30,42,36],brand=[244,196,48],mut=[95,102,96],sucN=r.br?bn(r.br):'General / matadero',L=(r.lines||[]).filter(l=>+l.kg>0),kc=+r.kgCaja||2;
  try{doc.addImage(LOGO,'PNG',M,10,18,18)}catch(e){}
  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...mut);doc.text('VIYEDI CONTROL · MATADERO AVÍCOLA',M+22,15);
@@ -809,7 +812,7 @@ const semAct=r=>{const T=semTot(r),L=[['🔪 Pelado',T.p+' pollos',T.pBs],['🩸
  return`<div class="card"><b>Cuánto se paga por cada trabajo</b>${L.map(z=>`<div class="crw" style="font-size:16px"><span>${z[0]} <span class="mut">· ${z[1]}</span></span><b>${fmt(z[2])}</b></div>`).join('')}${T.cl?`<div class="crw"><span>− Descuento de limpieza</span><span style="color:var(--red)">− ${fmt(T.cl)}</span></div>`:''}${T.a?`<div class="crw"><span>− Adelantos</span><span style="color:var(--red)">− ${fmt(T.a)}</span></div>`:''}${T.dv?`<div class="crw"><span>− Descuentos varios</span><span style="color:var(--red)">− ${fmt(T.dv)}</span></div>`:''}<div class="crw" style="font-size:20px;border-top:2px solid var(--ink);margin-top:6px;padding-top:6px"><b>Total a pagar</b><b>${fmt(T.net)}</b></div></div>`};
 // PDF de la semana (horizontal): resumen, por actividad, matriz por día y detalle por trabajador con lugar para firmar
 async function semPdf(){const a=mon(VS.wd),ds=[0,1,2,3,4,5,6].map(i=>addD(a,i)),r=weekRows(),pw=prodW(),T=semTot(r);if(!pw.length)return toast('No hay trabajadores en esta semana',1);
- if(!window.jspdf){await loadJs('vendor/jspdf.umd.min.js');await loadJs('vendor/jspdf.plugin.autotable.min.js')}
+ await pdfLib();
  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4',orientation:'landscape'}),W=297,M=12,ink=[30,42,36],brand=[244,196,48],mut=[95,102,96],bs=v=>'Bs '+nf(v,2),inw=x=>x.date>=a&&x.date<=ds[6];
  try{doc.addImage(LOGO,'PNG',M,8,16,16)}catch(e){}
  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...mut);doc.text('VIYEDI CONTROL · MATADERO AVÍCOLA',M+20,12.5);doc.setFontSize(19);doc.setTextColor(...ink);doc.text('Planilla semanal de pago',M+20,21);
@@ -1561,7 +1564,7 @@ Object.assign(H,{
   try{if(!window.html2canvas)await loadJs('vendor/html2canvas.min.js');
    const cv=await html2canvas($('#pv .tk'),{scale:3,backgroundColor:'#fff'}),blob=await new Promise(z=>cv.toBlob(z,'image/png'));await bolShareFile(new File([blob],p.bol.num+'.png',{type:'image/png'}),p.bol.num,m)}catch(e){m.textContent='No se pudo generar la imagen. Probá con PDF.'}},
  bolpdf:async id=>{const p=S.pay.find(x=>x.id===id&&x.bol),m=$('#rmsg');if(!p)return;m.textContent='Generando PDF…';
-  try{await loadJs('vendor/jspdf.umd.min.js');const blob=bolPdfDoc(p).output('blob');await bolShareFile(new File([blob],p.bol.num+'.pdf',{type:'application/pdf'}),p.bol.num,m)}catch(e){m.textContent='No se pudo generar el PDF.'}}});
+  try{await pdfLib();const blob=bolPdfDoc(p).output('blob');await bolShareFile(new File([blob],p.bol.num+'.pdf',{type:'application/pdf'}),p.bol.num,m)}catch(e){m.textContent='No se pudo generar el PDF.'}}});
 document.addEventListener('input',e=>{if(e.target.id==='abm'&&AB2){AB2.m=e.target.value;const k=abCalc(),pv=document.getElementById('abprev');if(pv)pv.innerHTML=abPrev(k)}});
 document.addEventListener('change',e=>{const d=e.target.dataset||{};if(d.abr&&AB2){AB2.sel=e.target.checked?[...new Set(AB2.sel.concat(d.abr))]:AB2.sel.filter(x=>x!==d.abr);abR()}});
 // ===== Pagos a proveedores: salidas ya hechas por cada sucursal (no son cobros de clientes ni pagos bancarios) =====
