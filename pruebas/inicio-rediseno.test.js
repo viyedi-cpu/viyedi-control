@@ -27,6 +27,8 @@ ok(t.includes('PRIORIDAD · LA PAMPA')&&t.includes('Reparto de hoy')&&t.includes
 let R=await rows();ok(R.slice(0,5).join('|')==='Reparto de hoy|Anotar nota de remisión|Abastecimiento|Peso del pollo faenado|Despacho a sucursal','orden: Reparto, Anotar nota, Abastecimiento, Peso faenado, Despacho ('+R.join(', ')+')');
 ok(R.length>5,'no se eliminan otros accesos disponibles ('+R.length+')');
 await pg.screenshot({path:SAL+'rediseno-victor-noche.png'});
+ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&innerWidth<=330),'celular angosto (320): nada se sale de la pantalla ('+await pg.evaluate(()=>document.documentElement.scrollWidth+' / '+innerWidth)+')');
+ok(await pg.$eval('.hchip.on',e=>e.getBoundingClientRect().height<50),'«La Pampa» entra en una línea en su botón');
 const antes=await pg.evaluate(()=>JSON.stringify([S.rp,S.dp,S.cl,S.pay,S.rc]));
 await pg.click('.hchip[data-i="b2"]');await W(pg,400);t=await pg.textContent('.hprio');
 ok(t.includes('PRIORIDAD · COTOCA')&&t.includes('1 entrega pendiente'),'al elegir Cotoca: prioridad y conteo de Cotoca («1 entrega pendiente»)');
@@ -48,7 +50,7 @@ await logout();
 // ===== Luna: orden personalizado guardado =====
 await login('luna');R=await rows();ok(R[0]==='Abastecimiento'&&R[1]==='Peso del pollo faenado','se respeta el orden que Luna guardó ('+R.slice(0,4).join(', ')+')');await logout();
 // ===== Yessi (La Pampa) =====
-await login('yessi');t=await pg.textContent('.opd');ok(t.includes('Yessi · Gerente de La Pampa'),'Yessi: «Yessi · Gerente de La Pampa»');
+await login('yessi');ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Yessi en celular angosto: nada se sale de la pantalla');t=await pg.textContent('.opd');ok(t.includes('Yessi · Gerente de La Pampa'),'Yessi: «Yessi · Gerente de La Pampa»');
 ok(JSON.stringify(await pg.$$eval('.hchip',L=>L.map(e=>e.textContent)))==='["La Pampa"]','Yessi ve solo «La Pampa»');
 t=await pg.textContent('.hprio');ok(t.includes('PRIORIDAD · LA PAMPA')&&t.includes('Cuaderno del día')&&t.includes('1 cliente por revisar'),'prioridad: Cuaderno del día · «1 cliente por revisar»');
 R=await rows();ok(R.slice(0,5).join('|')==='Cuaderno del día|Recibos|Abastecimiento|Calculadora de precio|Pagos a proveedores','Yessi: Cuaderno, Recibos, Abastecimiento, Calculadora, Pagos a proveedores');
