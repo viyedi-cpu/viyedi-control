@@ -452,6 +452,7 @@ create table if not exists public.push_cola(
   clave text primary key, tipo text not null, br text, ref text,
   listo_en timestamptz not null, hecho boolean not null default false, tomado timestamptz,
   creado timestamptz not null default now());
+alter table public.push_cola add column if not exists perfiles text[];   -- recordatorio manual: destinatarios elegidos
 alter table public.push_cola enable row level security;   -- sin políticas: solo el servidor
 
 create table if not exists public.push_envios(
@@ -502,6 +503,15 @@ begin
           and coalesce(conf->'abs'->c.br, '[]'::jsonb) ? p.id                                   -- elegido para esa sucursal
           and (p.raiz or p.ambito = '"all"'::jsonb or p.ambito ? c.br)                           -- y con esa sucursal en su cuenta
           and (p.raiz or coalesce(p.permisos->'abs','[]'::jsonb) ?| array['pedir','preparar','catalogo']);  -- y con Abastecimiento
+    elsif c.tipo = 'man' then   -- recordatorio manual: solo los elegidos que siguen habilitados para esa sucursal
+      select r.data->>'name' into bn from public.registros r where r.col = 'br' and r.id = c.br;
+      return query select c.clave, 'VIYEDI Control'::text,
+          'Abastecimiento · ' || coalesce(bn,'Sucursal') || ': no te olvidés de anotar los productos que faltan en tu sucursal',
+          './?ab=' || c.br || '#abastecimiento', p.id, s.endpoint, s.p256dh, s.auth
+        from public.perfiles p join public.push_subs s on s.perfil = p.id
+        where p.estado = 'Activo' and p.id = any(coalesce(c.perfiles,'{}'))
+          and (p.raiz or p.ambito = '"all"'::jsonb or p.ambito ? c.br)
+          and (p.raiz or coalesce(p.permisos->'abs','[]'::jsonb) ?| array['pedir','preparar','catalogo']);
     elsif c.tipo = 'rec' then
       return query select c.clave, 'VIYEDI Control'::text,
           '¿Qué falta en tu sucursal? No te olvidés de anotar los productos que faltan en Abastecimiento'::text, './#abastecimiento'::text,
@@ -534,5 +544,28 @@ begin
   end if;
 end $$;
 revoke all on function public.push_tick() from public, anon, authenticated;
+
+-- «Enviar recordatorio ahora»: solo quien gestiona avisos, para una sucursal de su ámbito. La clave del pedido evita duplicados
+-- por doble toque o reintento. No toca el horario ni los destinatarios del recordatorio automático, ni crea pedidos.
+create or replace function public.push_manual(br text, perfiles text[], token text) returns json
+language plpgsql security definer set search_path = public as $$
+declare k text := 'man:' || token; n int; nuevo boolean; s record;
+begin
+  if not public.puede_base('usr','editar') then raise exception 'Sin permiso para enviar avisos' using errcode = '42501'; end if;
+  if not public.suc_ok(br) or not exists(select 1 from public.registros r where r.col = 'br' and r.id = br) then raise exception 'Sucursal fuera de tu ámbito' using errcode = '42501'; end if;
+  if token !~ '^[A-Za-z0-9_-]{12,64}$' then raise exception 'Clave inválida'; end if;
+  if coalesce(array_length(perfiles,1),0) = 0 then raise exception 'Elegí al menos un destinatario'; end if;
+  insert into public.push_cola(clave, tipo, br, perfiles, listo_en) values (k, 'man', br, perfiles, now()) on conflict (clave) do nothing;
+  get diagnostics n = row_count; nuevo := n > 0;
+  if nuevo then
+    select * into s from public.push_secreto where id = 1;
+    if s.url is not null then
+      perform net.http_post(url := s.url, headers := jsonb_build_object('x-viyedi', s.clave, 'Content-Type', 'application/json'), body := '{}'::jsonb, timeout_milliseconds := 20000);
+    end if;
+  end if;
+  return json_build_object('clave', k, 'nuevo', nuevo);
+end $$;
+revoke all on function public.push_manual(text, text[], text) from public, anon;
+grant execute on function public.push_manual(text, text[], text) to authenticated;
 select cron.unschedule(jobid) from cron.job where jobname = 'push_tick';
 select cron.schedule('push_tick', '* * * * *', 'select public.push_tick()');
