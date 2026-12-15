@@ -116,7 +116,7 @@ const fmt=n=>'Bs '+Number(n||0).toLocaleString('es-BO',{minimumFractionDigits:2,
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/La_Paz'}).format(new Date());
 const nowT=()=>new Intl.DateTimeFormat('es-BO',{timeZone:'America/La_Paz',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
 const addD=(d,n)=>{const t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
-const mon=d=>addD(d,-((new Date(d+'T12:00:00Z').getUTCDay()+6)%7));
+const mon=d=>addD(d,-new Date(d+'T12:00:00Z').getUTCDay()); // inicio de semana de pago: domingo (semana domingo–sábado)
 const uid=()=>Math.random().toString(36).slice(2,9);
 const MN={live:'Pollo vivo',daily:'Faena del día',week:'Semana de pago (ver, modificar, control y exportar: solo ámbito Todas)',disp:'Logística · Despachos',cli:'Clientes y Cobranza',suc:'Sucursales',trab:'Trabajadores',usr:'Usuarios',aud:'Auditoría',rec:'Recibos',rep:'Reportes',abs:'Abastecimiento',prov:'Pagos a proveedores',pap:'Papelera (eliminar con 7 días para arrepentirse)'};
 const ALL={live:['ver','registrar','editar','anular','boleta'],daily:['ver','registrar','editar','anular'],week:['ver','modificar','adelantos','descuentos','control','exportar'],disp:['ver','registrar','editar','anular'],cli:['ver','registrar','aprobar','cobrar','corregir','anular','eliminar'],suc:['ver','editar'],trab:['ver','editar'],usr:['ver','editar'],aud:['ver','global'],rec:['ver','crear','anular','precio'],rep:['ver'],abs:['pedir','preparar','catalogo'],prov:['ver','registrar','anular'],pap:['ver','usar']};
