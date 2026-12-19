@@ -18,6 +18,9 @@ ok(await pg.evaluate(()=>PF.lines.length===3&&PF.lines[2].cj==='2'),'Enter: apar
 await pg.click('#dr [data-a="pfpc"][data-i="3"]');await W(pg);await kg(2,'72,9');
 ok(await pg.evaluate(()=>PF.lines[2].cj==='3'&&PF.lines[3].cj==='3'),'cambiar a «3 cajas por pesada» (otra sucursal pesa de a 3)');
 await pg.fill('#dr [data-pfc="1"]','1');await pg.dispatchEvent('#dr [data-pfc="1"]','change');await W(pg);
+// 49,2 kg en 1 caja es raro: la app lo marca, no lo suma y pide corregir o confirmar
+ok((await pg.textContent('#pfw1')).includes('Peso fuera de lo esperado')&&!(await pg.textContent('#pftot')).includes('170,6'),'49,2 kg en 1 caja: «Peso fuera de lo esperado», todavía no se suma');
+await pg.click('#dr [data-a="pfconf"][data-i="1"]');await W(pg);
 let t=await pg.textContent('#pftot');console.log(t.replace(/\s+/g,' '));
 ok(t.includes('3 pesadas')&&t.includes('6')&&t.includes('170,6 kg')&&t.includes('12 kg')&&t.includes('158,6 kg'),'totales: 3 pesadas · 6 cajas · bruto 170,6 · tara 6×2 = 12 · neto 158,6');
 ok(t.includes('cantidad de pollos'),'pide la cantidad de pollos para el promedio');
@@ -31,7 +34,7 @@ ok(r.n===1&&r.l==='48.5/2 49.2/1 72.9/3'&&r.tm===1&&r.t===10.4,'«Terminar y gua
 ok((await pg.textContent('#mn')).includes('160,2 kg'),'aparece en la lista de Logística');
 // editar después: agregar y quitar
 await pg.click('tr[data-a="pfed"]');await W(pg,400);ok(await pg.evaluate(()=>PF.lines.length===4),'reabrir: trae las 3 pesadas + una vacía para seguir');
-await kg(3,'50');await pg.click('#dr [data-a="pfdel"][data-i="0"]');await W(pg,300);await pg.click('#dr [data-pf="tm"][value="0"]');await W(pg);
+await kg(3,'50');await pg.click('#dr [data-a="pfconf"][data-i="3"]');await W(pg);await pg.click('#dr [data-a="pfdel"][data-i="0"]');await W(pg,300);await pg.click('#dr [data-pf="tm"][value="0"]');await W(pg);
 await pg.click('#dr [data-a="pfok"]');await W(pg,400);await pg.click('#dr [data-a="close"]');await W(pg);
 r=await pg.evaluate(()=>({l:S.pf[0].lines.map(l=>l.kg).join('+'),tm:S.pf[0].taraM,k:pfCalc(S.pf[0])}));
 ok(r.l==='49.2+72.9+50'&&r.tm===0&&r.k.cj===7&&r.k.neto===158.1,'editar: agrega 50, quita la primera, vuelve a cajas×2 → '+JSON.stringify(r.k));
