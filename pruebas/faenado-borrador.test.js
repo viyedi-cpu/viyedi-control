@@ -84,11 +84,15 @@ await pg.click('#dr [data-a="pftag"][data-i="1"]');await W(pg);
 ok(await pg.$$eval('#dr .pftg .pfc',x=>x.length)===6&&!!(await pg.$('#dr .pftg [data-i="1:otro"]'))&&!!(await pg.$('#dr [data-pfn="1"]')),'selector compacto: 6 colores, «Otro color» y nota');
 await pg.click('#dr [data-a="pfcol"][data-i="1:azul"]');await W(pg);await pg.fill('#dr [data-pfn="1"]','caja rajada');await pg.click('#dr .pftg [data-a="pftag"]');await W(pg);
 ok(!(await pg.$('#dr .pftg'))&&!!(await pg.$('#dr [data-a="pftag"][data-i="1"] .pfd')),'al cerrar vuelve a la fila compacta, con el puntito de color');
-await pg.click('#dr [data-a="pftag"][data-i="0"]');await W(pg);await pg.click('#dr [data-a="pfcol"][data-i="0:otro"]');await W(pg);await pg.fill('#dr [data-pft="0"]','fucsia');await pg.click('#dr .pftg [data-a="pftag"]');await W(pg);
+await pg.click('#dr [data-a="pftag"][data-i="0"]');await W(pg);await pg.click('#dr [data-a="pfcol"][data-i="0:otro"]');await W(pg);
+ok(await pg.$eval('#dr [data-pfh="0"]',e=>e.type==='color'),'«Otro color» abre un selector de color');
+await pg.fill('#dr [data-pfh="0"]','#c2185b');await W(pg);
+ok(await pg.$eval('#dr [data-a="pftag"][data-i="0"] .pfd',e=>getComputedStyle(e).backgroundColor==='rgb(194, 24, 91)'),'el color elegido se ve en la fila al momento');
+await pg.fill('#dr [data-pft="0"]','fucsia');await pg.click('#dr .pftg [data-a="pftag"]');await W(pg);
 await pg.screenshot({path:SAL+'borrador-3-etiqueta.png'});
 await pg.reload();await entrar(pg);await W(pg,500);
-let l=await pg.evaluate(()=>PF.lines.map(l=>({kg:l.kg,col:l.col||'',colT:l.colT||'',nt:l.nt||''})));
-ok(l[1].col==='azul'&&l[1].nt==='caja rajada'&&l[1].kg==='48'&&l[0].col==='otro'&&l[0].colT==='fucsia'&&l[0].kg==='36','color y nota recuperados; los kilos no cambian: '+JSON.stringify(l.slice(0,2)));
+let l=await pg.evaluate(()=>PF.lines.map(l=>({kg:l.kg,col:l.col||'',colT:l.colT||'',colH:l.colH||'',nt:l.nt||''})));
+ok(l[1].col==='azul'&&l[1].nt==='caja rajada'&&l[1].kg==='48'&&l[0].col==='otro'&&l[0].colT==='fucsia'&&l[0].colH==='#C2185B'&&l[0].kg==='36','color elegido, nombre y nota recuperados; los kilos no cambian: '+JSON.stringify(l.slice(0,2)));
 ok(await pg.evaluate(()=>{const r=S.pf.find(x=>x.id===PF.id);return r.lines[1].col==='azul'&&r.lines[1].nt==='caja rajada'}),'la etiqueta también queda en el pesaje guardado');
 await pg.click('#dr [data-a="close"]');await W(pg);
 // ===== 8) Traer pesadas de Reparto: vista previa, una sola lista, sin duplicar, sin tocar Reparto ni Cobranza =====
