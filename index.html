@@ -569,14 +569,24 @@ async function pfPdf(r,mode,full){const k=pfCalc(r);if(!k.n)return toast('Todav�
  const G=pfGroups(r),grp=G.length>1||(G[0]&&G[0].d);
  if(grp){doc.autoTable({startY:y,margin:{left:M,right:M},head:[[{content:'Por destino',styles:{halign:'left'}},'Pesadas','Cajas','Bruto (kg)','Tara (kg)','Neto (kg)',...(full&&k.pv>0?['Bs']:[])]],body:G.map(g=>[pfDn(g.d),String(g.n),String(g.cj),nf(g.bruto),nf(g.tara),nf(g.neto),...(full&&k.pv>0?[nf(g.neto*k.pv,2)]:[])]),theme:'grid',
   styles:{fontSize:10,cellPadding:2,halign:'right',textColor:ink,lineColor:[225,222,210]},columnStyles:{0:{halign:'left',fontStyle:'bold'},5:{fontStyle:'bold'}},headStyles:{fillColor:brand,textColor:ink,fontStyle:'bold',halign:'right'}});y=doc.lastAutoTable.finalY+6}
- const body=[];let prev=null;L.forEach((l,i)=>{const d=l.d||'';if(grp&&d!==prev){body.push([{content:'Estos pesos son de: '+pfDn(d),colSpan:5,styles:{halign:'left',fontStyle:'bold',fillColor:[255,244,203],textColor:ink}}]);prev=d}
-  const t=r.taraM?null:(+l.cj||0)*kc;body.push([String(i+1).padStart(2,'0'),nf(+l.kg),String(l.cj||0),t==null?'-':nf(t),t==null?'-':nf(+l.kg-t)]);
-  const nx=L[i+1];if(grp&&(!nx||(nx.d||'')!==d)){const g=G.find(x=>x.d===d);if(!L.slice(i+1).some(z=>(z.d||'')===d))body.push([{content:'Subtotal '+pfDn(d),styles:{halign:'left',fontStyle:'bold'}},{content:nf(g.bruto),styles:{fontStyle:'bold'}},{content:String(g.cj),styles:{fontStyle:'bold'}},{content:nf(g.tara),styles:{fontStyle:'bold'}},{content:nf(g.neto),styles:{fontStyle:'bold'}}])}});
+ // Detalle (mismo diseño de siempre). Al ladito del N.º va la etiqueta de la fila tal como está guardada: cuadrito del color, cliente y nota.
+ // Reparto va en UNA sola sección (sus filas juntas, en el orden de Faenado, sin dividir por sucursal de origen); los demás destinos quedan como estaban.
+ const LO=L.map((l,i)=>({l,n:i+1})),iR=LO.findIndex(x=>(x.l.d||'')==='rep'),LD=iR<0?LO:[...LO.slice(0,iR),...LO.filter(x=>(x.l.d||'')==='rep'),...LO.slice(iR).filter(x=>(x.l.d||'')!=='rep')];
+ const rgb=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');return m?[0,2,4].map(k=>parseInt(m[1].slice(k,k+2),16)):null};
+ const nro=(l,n)=>{const N=String(n).padStart(2,'0'),c=l.col?PF_COL.find(x=>x[0]===l.col):null,sw=c?rgb(c[2]):null,
+  tx=[String(l.cn||'').trim(),l.col&&!c?'Otro color'+(String(l.colT||'').trim()?': '+String(l.colT).trim():''):'',String(l.nt||'').trim()].filter(Boolean).join(' · ');
+  return sw||tx?{content:N+(sw?'      ':'  ')+tx,sw,nw:N,styles:tx?{textColor:ink}:{}}:N};
+ const body=[];let prev=null;LD.forEach(({l,n},j)=>{const d=l.d||'';if(grp&&d!==prev){body.push([{content:'Estos pesos son de: '+pfDn(d),colSpan:5,styles:{halign:'left',fontStyle:'bold',fillColor:[255,244,203],textColor:ink}}]);prev=d}
+  const t=r.taraM?null:(+l.cj||0)*kc;body.push([nro(l,n),nf(+l.kg),String(l.cj||0),t==null?'-':nf(t),t==null?'-':nf(+l.kg-t)]);
+  const nx=LD[j+1];if(grp&&(!nx||(nx.l.d||'')!==d)){const g=G.find(x=>x.d===d);if(!LD.slice(j+1).some(z=>(z.l.d||'')===d))body.push([{content:'Subtotal '+pfDn(d),styles:{halign:'left',fontStyle:'bold'}},{content:nf(g.bruto),styles:{fontStyle:'bold'}},{content:String(g.cj),styles:{fontStyle:'bold'}},{content:nf(g.tara),styles:{fontStyle:'bold'}},{content:nf(g.neto),styles:{fontStyle:'bold'}}])}});
  doc.autoTable({startY:y,margin:{left:M,right:M},head:[[{content:'N.º',styles:{halign:'left'}},'Bruto (kg)','Cajas','Tara (kg)','Neto (kg)']],
   body,
-  foot:[[{content:'Total',styles:{halign:'left'}},nf(k.bruto),String(k.cj),nf(k.tara),nf(k.neto)]],theme:'striped',
-  styles:{fontSize:10,cellPadding:2.2,halign:'right',textColor:ink},columnStyles:{0:{halign:'left',textColor:mut},4:{fontStyle:'bold'}},
-  headStyles:{fillColor:[250,248,239],textColor:mut,fontStyle:'bold',halign:'right'},footStyles:{fillColor:ink,textColor:[255,255,255],fontStyle:'bold',halign:'right'},alternateRowStyles:{fillColor:[245,245,240]},showFoot:'lastPage'});
+  foot:[[{content:'Total',styles:{halign:'left'}},nf(k.bruto),String(k.cj),nf(k.tara),nf(k.neto)]],theme:'striped',rowPageBreak:'avoid',
+  styles:{fontSize:10,cellPadding:2.2,halign:'right',textColor:ink},columnStyles:{0:{halign:'left',textColor:mut},1:{minCellWidth:22},2:{minCellWidth:14},3:{minCellWidth:20},4:{fontStyle:'bold',minCellWidth:22}},
+  headStyles:{fillColor:[250,248,239],textColor:mut,fontStyle:'bold',halign:'right'},footStyles:{fillColor:ink,textColor:[255,255,255],fontStyle:'bold',halign:'right'},alternateRowStyles:{fillColor:[245,245,240]},showFoot:'lastPage',
+  // cuadrito con el color exacto de la etiqueta, al ladito del número (el blanco con borde para que se vea)
+  didDrawCell:c=>{const w=c.cell.raw&&c.cell.raw.sw;if(c.section!=='body'||c.column.index!==0||!w)return;const x=c.cell.x+c.cell.padding('left')+doc.getTextWidth(c.cell.raw.nw+' ');
+   doc.setFillColor(...w);doc.setDrawColor(120,120,120);doc.setLineWidth(.2);doc.rect(x,c.cell.y+c.cell.padding('top')+.35,3.2,3.2,'FD')}});
  // ===== Resultados (tarjetas) =====
  const cards=[['PESO NETO FAENADO',nf(k.neto)+' kg',`${k.n} pesadas · ${k.cj} cajas`,0]];
  if(k.q)cards.push(['POLLOS',String(k.q),'cantidad anotada',0]);if(k.prom!=null)cards.push(['PESO PROMEDIO',nf(k.prom,3)+' kg','por pollo',0]);
