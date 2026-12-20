@@ -34,10 +34,10 @@ ok(r.n===1&&r.l==='48.5/2 49.2/1 72.9/3'&&r.tm===1&&r.t===10.4,'«Terminar y gua
 ok((await pg.textContent('#mn')).includes('160,2 kg'),'aparece en la lista de Logística');
 // editar después: agregar y quitar
 await pg.click('tr[data-a="pfed"]');await W(pg,400);ok(await pg.evaluate(()=>PF.lines.length===4),'reabrir: trae las 3 pesadas + una vacía para seguir');
-await kg(3,'50');await pg.click('#dr [data-a="pfconf"][data-i="3"]');await W(pg);await pg.click('#dr [data-a="pfdel"][data-i="0"]');await W(pg,300);await pg.click('#dr [data-pf="tm"][value="0"]');await W(pg);
+await kg(3,'50');ok(await pg.evaluate(()=>PF.lines[3].cj==='2'),'50 kg: la app pone sola 2 cajas (aunque estaba elegido 3 por pesada)');await pg.click('#dr [data-a="pfdel"][data-i="0"]');await W(pg,300);await pg.click('#dr [data-pf="tm"][value="0"]');await W(pg);
 await pg.click('#dr [data-a="pfok"]');await W(pg,400);await pg.click('#dr [data-a="close"]');await W(pg);
 r=await pg.evaluate(()=>({l:S.pf[0].lines.map(l=>l.kg).join('+'),tm:S.pf[0].taraM,k:pfCalc(S.pf[0])}));
-ok(r.l==='49.2+72.9+50'&&r.tm===0&&r.k.cj===7&&r.k.neto===158.1,'editar: agrega 50, quita la primera, vuelve a cajas×2 → '+JSON.stringify(r.k));
+ok(r.l==='49.2+72.9+50'&&r.tm===0&&r.k.cj===6&&r.k.neto===160.1,'editar: agrega 50 (2 cajas), quita la primera, vuelve a cajas×2 → '+JSON.stringify(r.k));
 const aud=await pg.evaluate(()=>S.aud.map(a=>a.act));ok(aud.includes('Pesó pollo faenado')&&aud.includes('Terminó pesaje de pollo faenado'),'queda en Auditoría');
 await pg.click('tr[data-a="pfed"]');await W(pg,300);dlg.push(true,true,'Prueba');await pg.click('#dr [data-a="papdel"]');await W(pg,400);
 ok(await pg.evaluate(()=>!S.pf.length&&S.pap.some(x=>x.col==='pf')),'se puede eliminar (va a la Papelera 7 días)');

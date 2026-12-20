@@ -393,17 +393,19 @@ let PF=null;
 // Clave: usuario + pesaje (también los nuevos). No cuenta como peso oficial. Se borra solo cuando lo guardado quedó confirmado (en la nube o en el celular) o si el usuario lo descarta.
 const PFB='viyedi-pfb:';let PFB_ERR=0,PFB_AT='',PFB_AUTO=0;
 const PF_COL=[['rojo','Rojo','#D32F2F'],['azul','Azul','#1E63D6'],['verde','Verde','#2E8B3A'],['amarillo','Amarillo','#F2C200'],['naranja','Naranja','#F57C00'],['blanco','Blanco','#FFFFFF']];
-// Kilos esperados por pesada según las cajas que lleva. PROPUESTA pendiente de confirmar por el dueño. Fuera de esto se pide confirmar; no se bloquea.
+// Kilos esperados por pesada según las cajas que lleva (márgenes aprobados por el dueño el 20/12). Sirven para poner solas las cajas al escribir el peso
+// (siempre se pueden cambiar a mano) y para avisar «Peso fuera de lo esperado» si las cajas no cuadran con el peso.
 const PF_RANGO={1:[19,30],2:[40,58],3:[60,80],4:[80,105]};
 const pfRango=c=>PF_RANGO[c]||(c>4?[c*20,c*26.5]:null);
 const pfNum=s=>{s=String(s??'').trim();if(!/^\d+([.,]\d+)?$/.test(s))return null;const v=+s.replace(',','.');return v>0?v:null};
 const pfTxt=l=>String(l.kg??'').trim();
+const pfAutoCj=v=>{if(v==null)return 0;const n=[1,2,3,4,5,6].filter(n=>{const R=pfRango(n);return R&&v>=R[0]&&v<=R[1]});return n.length===1?n[0]:0};
 // Estado de una fila: e=null → vale y se suma; si no, por qué todavía no se suma (nunca se borra ni se guarda como cero)
 const pfKey=(l,c)=>c.e&&c.e!=='vacia'?c.e+'|'+pfTxt(l)+'|'+String(l.cj??'').trim()+'|'+(l.st||''):'';
 const pfChk=l=>{const t=pfTxt(l),c=String(l.cj??'').trim();if(!t)return{e:'vacia'};const v=pfNum(t);if(v==null)return{e:'mal'};
  if(!/^\d+$/.test(c)||!(+c>0))return{e:'cajas',v};if(l.st==='rev')return{e:'rev',v};const R=pfRango(+c);if(R&&(v<R[0]||v>R[1])&&l.ok!==t+'|'+c)return{e:'rango',v,R};return{e:null,v}};
 const pfOkL=()=>PF.lines.filter(l=>!pfChk(l).e).map(l=>({kg:pfNum(pfTxt(l)),cj:l.cj,d:l.d}));
-const pfOutOf=L=>L.filter(l=>!pfChk(l).e).map(l=>{const o={kg:pfNum(pfTxt(l)),cj:parseInt(l.cj)||0,d:l.d||''},R=pfRango(o.cj);['cn','cl','col','colT','nt','src'].forEach(k=>{if(l[k])o[k]=l[k]});if(R&&(o.kg<R[0]||o.kg>R[1]))o.ok=1;return o});
+const pfOutOf=L=>L.filter(l=>!pfChk(l).e).map(l=>{const o={kg:pfNum(pfTxt(l)),cj:parseInt(l.cj)||0,d:l.d||''},R=pfRango(o.cj);['cn','cl','col','colT','nt','src','cjm'].forEach(k=>{if(l[k])o[k]=l[k]});if(R&&(o.kg<R[0]||o.kg>R[1]))o.ok=1;return o});
 const pfOut=()=>pfOutOf(PF.lines);
 const pfBad=()=>PF.lines.map((l,i)=>[i,pfChk(l).e]).filter(([,e])=>e&&e!=='vacia');
 const pfBadTxt=B=>{const n=e=>B.filter(x=>x[1]===e).length,p=(k,a,b)=>k?k+' '+(k>1?b:a):'';return[p(n('mal'),'peso mal escrito','pesos mal escritos'),p(n('rango'),'peso fuera de lo esperado','pesos fuera de lo esperado'),p(n('cajas'),'pesada sin cajas','pesadas sin cajas'),p(n('rev'),'pesada para revisar (¿repetida?)','pesadas para revisar (¿repetidas?)')].filter(Boolean).join(', ')};
@@ -452,14 +454,15 @@ const pfBanner=()=>{let h='';
  if(PF.prev&&PF.prev.lines.length){const X=PF.prev.lines,n=X.length;h+=`<div class="pfbn" role="alert">⚠️ <b>Este pesaje cambió después de tu borrador</b> (borrador de las ${pfbTime(PF.prev.ts)}). Se muestra lo guardado, sin tocarlo. Tu borrador tiene ${n} fila${n>1?'s':''} que no ${n>1?'están':'está'} en lo guardado: <b>${X.map(l=>esc(pfTxt(l))+' kg · '+esc(String(l.cj||'?'))+' cjs'+(l.cn?' · '+esc(l.cn):'')).join(' / ')}</b><div class="pfa"><button type="button" class="btn" data-a="pfprev" data-i="1">Recuperar ${n>1?'esas filas':'esa fila'}</button><button type="button" class="btn o" data-a="pfprev" data-i="0">Descartar borrador viejo</button></div></div>`}
  return h};
 // ===== Traer pesadas de Reparto (solo lectura: no cambia el pedido, el despacho ni Cobranza) =====
-// Cajas de cada peso: si el despacho tiene un solo peso, son sus cajas. Si tiene varios, solo se completan cuando cada peso cae en el rango de UNA cantidad de cajas y la suma da el total; si no, quedan para escribir.
-const pfCajas=(w,tot)=>{if(w.length===1)return tot>0?[tot]:null;const c=w.map(kg=>{const n=[1,2,3,4,5,6].filter(n=>{const R=pfRango(n);return R&&kg>=R[0]&&kg<=R[1]});return n.length===1?n[0]:0});return c.every(Boolean)&&c.reduce((a,b)=>a+b,0)===tot?c:null};
+// Cajas de cada peso: si el despacho tiene un solo peso, son sus cajas. Si tiene varios, cada peso toma las cajas de su margen (editable a mano);
+// el peso que no cae en un solo margen queda sin cajas para escribirlas, y si la suma no da el total del despacho se avisa en la vista previa.
+const pfCajas=(w,tot)=>w.length===1&&tot>0?[tot]:w.map(pfAutoCj);
 function pfImpPrev(){const D=PF.date,have=new Set(PF.lines.filter(l=>l.src&&l.src.k).map(l=>l.src.k)),N=[],A=[],W=[];
  const man=PF.lines.map((l,i)=>({l,i,v:pfNum(pfTxt(l))})).filter(x=>!x.l.src&&(x.l.d||'')==='rep'&&x.v!=null),used=new Set();
  sc(S.dp||[],'br').filter(x=>x.rp&&x.date===D&&!x.void).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))).forEach(dp=>{const l=(S.rp||[]).find(x=>x.id===dp.rp),cn=l?rpName(l):((S.cl.find(c=>c.id===dp.cl)||{}).name||'Cliente'),w=(Array.isArray(dp.w)?dp.w:[]).map(Number).filter(x=>x>0);
   if(!w.length){W.push(`${cn}: ${dp.boxes||0} caja${+dp.boxes===1?'':'s'}${+dp.kg>0?' con '+kgTxt(dp.kg)+' kg en total':' sin pesar'} y sin pesadas sueltas. No se trae: no se inventa ni se reparte ese peso.`);return}
-  const cj=pfCajas(w,parseInt(dp.boxes)||0);
-  w.forEach((kg,i)=>{const k=dp.id+':'+i;if(have.has(k)){A.push(k);return}const m=man.find(x=>!used.has(x.i)&&Math.abs(x.v-kg)<0.005);if(m)used.add(m.i);N.push({k,dp:dp.id,i,br:dp.br||'',cl:dp.cl||'',cn,kg,cj:cj?cj[i]:0,dup:m?m.i:null})})});
+  const tb=parseInt(dp.boxes)||0,cj=pfCajas(w,tb),sm=cj.reduce((a,b)=>a+b,0);if(cj.every(Boolean)&&tb&&sm!==tb)W.push(`${cn}: las cajas puestas según el peso suman ${sm} y el despacho dice ${tb}. Revisalas después de traerlas (se cambian a mano).`);
+  w.forEach((kg,i)=>{const k=dp.id+':'+i;if(have.has(k)){A.push(k);return}const m=man.find(x=>!used.has(x.i)&&Math.abs(x.v-kg)<0.005);if(m)used.add(m.i);N.push({k,dp:dp.id,i,br:dp.br||'',cl:dp.cl||'',cn,kg,cj:cj[i]||0,dup:m?m.i:null})})});
  sc(S.rp||[],'br').filter(l=>l.date===D&&!l.void&&!(S.dp||[]).some(x=>x.rp===l.id&&!x.void)).forEach(l=>W.push(`${rpName(l)}: pedido sin pesadas todavía.`));
  return{N,A,W,D}}
 const pfImpCard=()=>{const P=PF.imp,n=P.N.length,a=P.A.length;
@@ -1165,7 +1168,10 @@ document.addEventListener('change',e=>{const d=e.target.dataset||{},id=d.cobt||d
 document.addEventListener('input',e=>{const d=e.target.dataset||{},id=d.cobt||d.cobp||d.cobk;if(!id)return;const x=cobAll().find(x=>x.c.id===id);if(!x)return;const v=cobV(x.c);if(d.cobt)v.t=e.target.value.trim();else if(d.cobp)v.p=e.target.value.trim();else v.k=e.target.value.trim();const o=$('#cobr_'+id);if(o)o.innerHTML=cobRes(x.c)});
 document.addEventListener('input',e=>{if(!PF)return;const d=e.target.dataset||{};if(d.pfk!=null){PF.lines[+d.pfk].kg=e.target.value;pfTot()}else if(d.pfc!=null){PF.lines[+d.pfc].cj=e.target.value;pfTot()}else if(d.pf==='kgCaja'){PF.kgCaja=e.target.value;pfTot()}else if(d.pf==='tara'){PF.tara=e.target.value;PF.taraM=1;const r=document.querySelector('#dr [data-pf="tm"][value="1"]');if(r)r.checked=true;pfTot()}else if(d.pf==='note')PF.note=e.target.value;else if(d.pf==='pollos'){PF.pollos=e.target.value.replace(/\D/g,'');pfTot()}else if(d.pf==='precio'){PF.precio=e.target.value;pfTot()}else if(d.pf==='muQ'||d.pf==='muL'){PF[d.pf]=e.target.value.replace(/\D/g,'');if(d.pf==='muL')PF.muNota=0;pfTot()}else if(d.pf==='muT'){PF.muT=e.target.value;pfTot()}});
 document.addEventListener('change',e=>{if(!PF)return;const d=e.target.dataset||{};if(d.pfg!=null){const i=+d.pfg,old=PF.lines[i].d||'',v=e.target.value;for(let j=i;j<PF.lines.length&&(PF.lines[j].d||'')===old;j++)PF.lines[j].d=v;if(i+0===PF.lines.length-1||PF.lines.slice(i).every(l=>(l.d||'')===v))PF.dest=v;pfR();pfSave();return}if(d.pf==='date'){PF.date=e.target.value||today();pfTot()}else if(d.pf==='br')PF.br=e.target.value;else if(d.pf==='nota'){PF.nota=e.target.value;pfR();pfSave();return}else if(d.pf==='tm'){PF.taraM=e.target.value==='1'?1:0;pfTot()}else if(d.pf==='mu'){PF.mu=e.target.checked?1:0;pfR();pfSave();return}else if(d.pf==='muD'){PF.muD=e.target.value;pfTot()}else if(d.pfk==null&&d.pfc==null&&!['kgCaja','tara','note','pollos','precio','muQ','muT','muL','muD'].includes(d.pf))return;pfSave()});
-document.addEventListener('input',e=>{if(!PF)return;const d=e.target.dataset||{};if(d.pft!=null){const l=PF.lines[+d.pft];if(l)l.colT=e.target.value}else if(d.pfn!=null){const l=PF.lines[+d.pfn];if(l)l.nt=e.target.value}
+document.addEventListener('input',e=>{if(!PF)return;const d=e.target.dataset||{};
+ if(d.pfc!=null){const l=PF.lines[+d.pfc];if(l)l.cjm=1}
+ else if(d.pfk!=null){const l=PF.lines[+d.pfk],n=l&&!l.cjm?pfAutoCj(pfNum(pfTxt(l))):0;if(n&&String(n)!==String(l.cj).trim()){l.cj=String(n);const c=document.querySelector(`#dr [data-pfc="${d.pfk}"]`);if(c)c.value=l.cj;pfTot()}}
+ if(d.pft!=null){const l=PF.lines[+d.pft];if(l)l.colT=e.target.value}else if(d.pfn!=null){const l=PF.lines[+d.pfn];if(l)l.nt=e.target.value}
  if(d.pfk!=null||d.pfc!=null)pfFlag(+(d.pfk??d.pfc),false);if(e.target.closest&&e.target.closest('#dr')&&(d.pf!=null||d.pfk!=null||d.pfc!=null||d.pft!=null||d.pfn!=null))pfTouch()});
 document.addEventListener('change',e=>{if(!PF)return;const d=e.target.dataset||{};if(d.pfk!=null||d.pfc!=null){const i=+(d.pfk??d.pfc);pfLater(()=>{pfFlag(i,true);pfTot()})}if(d.pft!=null||d.pfn!=null)pfSave();if(e.target.closest&&e.target.closest('#dr')&&(d.pf!=null||d.pfk!=null||d.pfc!=null||d.pfg!=null||d.pft!=null||d.pfn!=null))pfTouch()});
 document.addEventListener('keydown',e=>{if(!PF||e.key!=='Enter')return;const d=e.target.dataset||{};if(d.pfk==null&&d.pfc==null)return;e.preventDefault();const i=+(d.pfk??d.pfc);if(d.pfk!=null&&String(e.target.value).trim()){pfSave();if(i===PF.lines.length-1)PF.lines.push({kg:'',cj:String(PF.pc),d:PF.dest||''});pfR();pfTouch();const n=document.querySelector(`#dr [data-pfk="${i+1}"]`);if(n)n.focus()}});

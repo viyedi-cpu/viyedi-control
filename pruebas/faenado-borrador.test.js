@@ -62,15 +62,20 @@ ok(await pg.evaluate(()=>S.pf[0].lines.map(l=>l.kg).join(' ')==='46.5 47.8 48.2 
 await pg.click('#dr [data-a="close"]');await W(pg);await pg.evaluate(()=>location.hash='logistica');await W(pg,400);
 // ===== 6) Peso válido pero raro para las cajas: «Peso fuera de lo esperado» → Corregir / Confirmar =====
 await pg.click('[data-a="pfnew"]');await W(pg,400);await pg.click('#dr [data-a="pfpc"][data-i="2"]');await W(pg);
-await teclear(pg,0,'62,68');await teclear(pg,1,'48');
-ok((await pg.textContent('#pfw0')).includes('Peso fuera de lo esperado')&&(await pg.textContent('#pfw0')).includes('40 a 58 kg'),'62,68 kg en 2 cajas: «Peso fuera de lo esperado» (rango propuesto 40 a 58 kg)');
-t=await tot(pg);ok(t.includes('1 pesada')&&t.includes('48 kg'),'todavía no se suma');
+await teclear(pg,0,'35');await teclear(pg,1,'48');await teclear(pg,2,'23,5');await teclear(pg,3,'72');
+ok(JSON.stringify(await pg.evaluate(()=>PF.lines.slice(0,4).map(l=>l.cj)))==='["2","2","1","3"]','al escribir el peso se ponen solas las cajas: 48 → 2, 23,5 → 1, 72 → 3; 35 no cae en ningún margen y queda como estaba (2)');
+await pg.fill('#dr [data-pfc="2"]','2');await pg.dispatchEvent('#dr [data-pfc="2"]','change');await pg.fill('#dr [data-pfk="2"]','23,6');await pg.dispatchEvent('#dr [data-pfk="2"]','change');await W(pg);
+ok(await pg.evaluate(()=>PF.lines[2].cj==='2'),'si las cajas se cambian a mano, la app no las vuelve a cambiar al editar el peso');
+await pg.fill('#dr [data-pfc="2"]','1');await pg.dispatchEvent('#dr [data-pfc="2"]','change');await W(pg);
+ok(await pg.evaluate(()=>pfAutoCj(24)===1&&pfAutoCj(47.5)===2&&pfAutoCj(70)===3&&pfAutoCj(95)===4&&pfAutoCj(35)===0&&JSON.stringify(pfCajas([47,48],5))==='[2,2]'&&JSON.stringify(pfCajas([47],3))==='[3]'),'márgenes: 19–30 → 1, 40–58 → 2, 60–80 → 3, 80–105 → 4; un despacho de un solo peso usa sus cajas');
+ok((await pg.textContent('#pfw0')).includes('Peso fuera de lo esperado')&&(await pg.textContent('#pfw0')).includes('40 a 58 kg'),'35 kg en 2 cajas: «Peso fuera de lo esperado» (margen 40 a 58 kg)');
+t=await tot(pg);ok(t.includes('3 pesadas')&&t.includes('143,6 kg'),'todavía no se suma (48 + 23,6 + 72 = 143,6)');
 await pg.click('#dr [data-a="pfcor"][data-i="0"]');ok(await pg.evaluate(()=>document.activeElement&&document.activeElement.dataset.pfk==='0'),'«Corregir» lleva a la casilla');
 await pg.reload();await entrar(pg);await W(pg,500);
 ok((await pg.textContent('#pfw0')).includes('Peso fuera de lo esperado'),'el aviso sigue después de recargar');
-await pg.click('#dr [data-a="pfconf"][data-i="0"]');await W(pg);t=await tot(pg);ok(t.includes('2 pesadas')&&t.includes('110,68 kg'),'«Confirmar peso»: ahora se suma (62,68 + 48)');
-await pg.reload();await entrar(pg);await W(pg,500);ok(!(await pg.textContent('#pfw0')).trim()&&(await tot(pg)).includes('110,68 kg'),'la confirmación sigue después de recargar');
-await pg.fill('#dr [data-pfk="0"]','63');await pg.dispatchEvent('#dr [data-pfk="0"]','change');await W(pg);ok((await pg.textContent('#pfw0')).includes('fuera de lo esperado'),'si se cambia el peso confirmado, se vuelve a preguntar');
+await pg.click('#dr [data-a="pfconf"][data-i="0"]');await W(pg);t=await tot(pg);ok(t.includes('4 pesadas')&&t.includes('178,6 kg'),'«Confirmar peso»: ahora se suma (35 + 48 + 23,6 + 72 = 178,6)');
+await pg.reload();await entrar(pg);await W(pg,500);ok(!(await pg.textContent('#pfw0')).trim()&&(await tot(pg)).includes('178,6 kg'),'la confirmación sigue después de recargar');
+await pg.fill('#dr [data-pfk="0"]','36');await pg.dispatchEvent('#dr [data-pfk="0"]','change');await W(pg);ok((await pg.textContent('#pfw0')).includes('fuera de lo esperado'),'si se cambia el peso confirmado, se vuelve a preguntar');
 await pg.click('#dr [data-a="pfconf"][data-i="0"]');await W(pg);
 // ===== 7) Etiqueta: «+» chico → color y nota; recuperar después de recargar =====
 ok((await pg.textContent('#dr [data-a="pftag"][data-i="1"]')).trim()==='+','junto a las cajas hay un «+» chico');
@@ -83,7 +88,7 @@ await pg.click('#dr [data-a="pftag"][data-i="0"]');await W(pg);await pg.click('#
 await pg.screenshot({path:SAL+'borrador-3-etiqueta.png'});
 await pg.reload();await entrar(pg);await W(pg,500);
 let l=await pg.evaluate(()=>PF.lines.map(l=>({kg:l.kg,col:l.col||'',colT:l.colT||'',nt:l.nt||''})));
-ok(l[1].col==='azul'&&l[1].nt==='caja rajada'&&l[1].kg==='48'&&l[0].col==='otro'&&l[0].colT==='fucsia'&&l[0].kg==='63','color y nota recuperados; los kilos no cambian: '+JSON.stringify(l.slice(0,2)));
+ok(l[1].col==='azul'&&l[1].nt==='caja rajada'&&l[1].kg==='48'&&l[0].col==='otro'&&l[0].colT==='fucsia'&&l[0].kg==='36','color y nota recuperados; los kilos no cambian: '+JSON.stringify(l.slice(0,2)));
 ok(await pg.evaluate(()=>{const r=S.pf.find(x=>x.id===PF.id);return r.lines[1].col==='azul'&&r.lines[1].nt==='caja rajada'}),'la etiqueta también queda en el pesaje guardado');
 await pg.click('#dr [data-a="close"]');await W(pg);
 // ===== 8) Traer pesadas de Reparto: vista previa, una sola lista, sin duplicar, sin tocar Reparto ni Cobranza =====
@@ -114,9 +119,9 @@ ok(JSON.stringify(R.filter(x=>x.cn==='Ana Prueba').map(x=>x.kg+'/'+x.cj))===JSON
 ok(R.find(x=>x.cn==='Ana Prueba').br===BR['Cotoca']&&R.find(x=>x.cn==='Beto Prueba').br===BR['La Pampa'],'se guarda la sucursal de origen (por dentro)');
 const hs=await pg.$$eval('#dr .pfh select',s=>s.map(x=>x.value));ok(hs.filter(v=>v==='rep').length===1&&!hs.includes(BR['Cotoca']),'una sola lista «Reparto», sin secciones por Cotoca ni La Pampa: '+hs.join(','));
 ok(await pg.$$eval('#dr .pfcli',x=>x.map(e=>e.textContent).join('|')).then(s=>s.includes('Ana Prueba')&&s.includes('Ciro Prueba')),'cada fila traída muestra el cliente');
-ok(R.filter(x=>x.cn==='Ciro Prueba').every(x=>x.cj===''),'Ciro (30,5 y 61 kg en 3 cajas): no se adivinan las cajas, quedan para escribir');
+ok(JSON.stringify(R.filter(x=>x.cn==='Ciro Prueba').map(x=>x.cj))==='["","3"]','Ciro: 61 kg → 3 cajas según el margen; 30,5 kg no cae en ningún margen y queda para escribir');
 ok(R.find(x=>x.cn==='Beto Prueba').st==='rev','la de Beto queda «para revisar» (posible repetida)');
-t=await tot(pg);ok(t.includes('6 pesadas')&&t.includes('3 filas sin sumar'),'las pendientes no se suman: '+t.slice(0,140));
+t=await tot(pg);ok(t.includes('7 pesadas')&&t.includes('2 filas sin sumar'),'las pendientes no se suman: '+t.slice(0,140));
 await pg.screenshot({path:SAL+'borrador-5-reparto.png'});
 await pg.click('#dr [data-a="pfimp"]');await W(pg,300);pv=(await pg.textContent('#dr .pfimp')).replace(/\s+/g,' ');
 ok(pv.includes('No hay pesadas nuevas')&&pv.includes('7 pesadas ya traídas'),'traer otra vez: no hay nuevas, 7 ya traídas');await pg.click('#dr [data-a="pfimpx"]');
