@@ -112,6 +112,7 @@ language sql stable security definer set search_path = public as $$
     when 'cfg' then (select (public.mi_perfil()).id) is not null
     when 'sh'  then public.puede('daily','ver') or public.puede('daily','registrar') or public.puede('week','ver') or public.puede('week','modificar')
     when 'wd'  then public.puede('week','ver') or public.puede('week','modificar')
+    when 'sp'  then public.puede('week','ver') or public.puede('week','modificar')   -- fechas de la semana de pago y semanas pagadas
     when 'pz'  then public.puede('week','ver') or public.puede('week','modificar')
     when 'pzd' then public.puede('week','modificar')
     when 'adv' then public.puede('week','ver') or public.puede('week','adelantos')
@@ -141,6 +142,7 @@ language sql stable security definer set search_path = public as $$
     when 'cfg' then (select (public.mi_perfil()).id) is not null
     when 'sh'  then public.puede('daily','registrar') or public.puede('daily','editar') or public.puede('daily','anular') or public.puede('week','modificar')
     when 'wd'  then public.puede('week','modificar')
+    when 'sp'  then public.puede('week','modificar')
     when 'pz'  then public.puede('week','modificar')
     when 'pzd' then public.puede('week','modificar')
     when 'adv' then public.puede('week','adelantos') or public.puede('week','modificar')
