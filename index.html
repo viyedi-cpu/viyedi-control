@@ -99,6 +99,56 @@ tbody tr:hover{background:var(--sel-bg)}
 @media(max-width:860px){.hd h1{font-size:28px}.top .brand span{display:none}}
 @media(min-width:380px){.top .brand span{display:inline}}
 .pfbad{border-color:var(--red)!important;box-shadow:0 0 0 2px var(--danger-bg)}.pfw:empty{display:none}.pfw{margin:-2px 0 8px 28px;font-size:14px;line-height:1.35}.pfe{color:var(--red);font-weight:700}.pfx{color:var(--warn);font-weight:700}.pfa{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.pfa .btn{padding:8px 10px}.pft{flex:0 0 auto;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--mut);font-weight:900;font-size:16px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.pft.on{border-color:var(--brand);box-shadow:0 0 0 2px var(--sel-bg)}.pfd{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.35)}.pftg{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin:0 0 10px 28px;display:grid;gap:8px}.pfsw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pfc{width:32px;height:32px;border-radius:50%;border:2px solid rgba(0,0,0,.25);cursor:pointer;padding:0}.pfc.on{outline:3px solid var(--ink);outline-offset:2px}.pfoc{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}.pfpick{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-weight:800;font-size:14px}.df .pfpick input[type=color]{width:72px!important;height:46px!important;padding:3px!important;border:1.5px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}.pfpick input[type=color]::-webkit-color-swatch-wrapper{padding:0}.pfpick input[type=color]::-webkit-color-swatch{border:0;border-radius:7px}.pfoc{align-items:end}.pfo2{padding:6px 10px;font-size:14px}.pfo2.on{outline:2px solid var(--ink)}.pfcli{margin:-4px 0 6px 28px;font-size:13px;font-weight:800;color:var(--mut)}.pfbn{border:2px solid var(--warn);background:var(--warn-bg);border-radius:12px;padding:10px;margin:0 0 10px;font-size:14px;overflow-wrap:anywhere}.pfbn.ok{border-color:var(--ok);background:var(--ok-bg)}.pfsin{color:var(--red);font-weight:700;margin-bottom:8px}.spa{border:2px solid var(--warn);background:var(--warn-bg);border-radius:12px;padding:10px;margin:8px 0;font-size:15px}.spok{border:2px solid var(--ok);background:var(--ok-bg)}.spe{color:var(--red);font-weight:800;margin:8px 0}.pfbe{color:var(--red);font-weight:800}.pfil{margin:4px 0 6px;padding-left:18px}.pfbr{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+
+/* ===== Estilo «Noche» (PRUEBA): foto del matadero de fondo, tarjetas de vidrio, luz cálida de la misma foto.
+   Cuadrícula de 8 (espacios 8/16/24) y solo 4 tamaños de letra: 88 · 22 · 17 · 13. Se enciende con ?estilo=noche y se apaga con ?estilo=clasico */
+.vhero{display:none}
+html:root.vn[class]{--bg:transparent;--card:rgba(15,17,22,.58);--ink:#F6F2EA;--mut:#CFC7B8;--line:rgba(255,255,255,.14);--brand:#F4C430;--brand-ink:#1C1A12;--ok:#7BD9A3;--ok-bg:rgba(123,217,163,.16);--red:#FF8A7A;--danger-bg:rgba(255,110,95,.16);--warn:#FFB86B;--warn-bg:rgba(255,184,107,.15);--sel-bg:rgba(244,196,48,.18);--sel-ind:#F4C430;--yel:#F4C430;--vn-solid:rgba(13,15,20,.94);--vn-luz:212,192,65;--vn-rojo:149,51,47;color-scheme:dark}
+html.vn body{background:#07080b;color:var(--ink);font-size:17px;line-height:1.5}
+html.vn body::before{content:"";position:fixed;inset:0;z-index:-2;background:#07080b url(img/fondo-noche.jpg) center 35%/cover no-repeat}
+@media (orientation:portrait){html.vn body::before{background-image:url(img/fondo-noche-v.jpg);background-position:center top}}
+/* luz ambiental: el amarillo de la ventana y el rojo del techo de la misma foto, sobre una noche oscura para que se lea */
+html.vn body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(55% 35% at 78% 55%,rgba(var(--vn-luz),.26),transparent 70%),radial-gradient(70% 40% at 20% 28%,rgba(var(--vn-rojo),.32),transparent 72%),linear-gradient(180deg,rgba(5,6,9,.30) 0%,rgba(5,6,9,.70) 40%,rgba(5,6,9,.88) 100%)}
+html.vn .app,html.vn main{background:transparent}
+/* vidrio en capas */
+html.vn .card,html.vn .hprio,html.vn .hlist,html.vn aside,html.vn .top,html.vn #bn,html.vn .hchip,html.vn .btn.o{background:var(--card);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%)}
+html.vn .card .card{background:rgba(255,255,255,.05);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.vn #dr{background:var(--vn-solid);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html:root.vn[class]{--card:rgba(15,17,22,.88)}}
+@media (prefers-reduced-transparency:reduce){html:root.vn[class]{--card:rgba(15,17,22,.94)}}
+html.vn .df input:not([type=checkbox]):not([type=radio]):not([type=color]),html.vn .df select,html.vn .df textarea,html.vn .fi,html.vn input[type=date],html.vn .wr input{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid rgba(255,255,255,.2);min-height:48px;padding:8px 16px;font-size:17px}
+html.vn table{color:var(--ink)}html.vn th{background:rgba(255,255,255,.05)}
+/* cuadrícula de 8: espacios 8 / 16 / 24, todo al mismo borde */
+html.vn main{padding:16px 16px 96px}
+@media(min-width:861px){html.vn main{padding:24px}}
+html.vn .card{padding:16px;margin:0 0 16px;border-radius:16px}
+html.vn .g{gap:16px}html.vn .g .card{margin:0}
+html.vn .hd{gap:8px;margin:0 0 24px}html.vn .hd>div:last-child{display:flex;flex-wrap:wrap;gap:8px}
+html.vn .sec{margin:24px 0 8px}
+html.vn .btn{min-height:48px;padding:8px 16px;border-radius:16px}html.vn .hd .btn{background:var(--card);color:var(--ink);border:1px solid var(--line);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html.vn .crw{margin:8px 0;gap:16px}
+html.vn .hrow{padding:16px}html.vn .hprio{padding:24px 16px;border-radius:24px;gap:8px;margin:0 0 24px}
+/* cuatro tamaños de letra: 88 · 22 · 17 · 13 */
+html.vn h1,html.vn .hd h1,html.vn .opd h1{font-size:22px;line-height:1.3;letter-spacing:-.01em;margin:0 0 8px}
+html.vn .card>b:first-child,html.vn .kpi b,html.vn .hpt b{font-size:22px;line-height:1.3}
+html.vn .mut,html.vn small,html.vn .sec,html.vn .gl,html.vn th,html.vn td,html.vn .hk,html.vn .ch,html.vn .kpi span,html.vn .opd>p,html.vn .hd .mut{font-size:13px}
+html.vn .btn,html.vn .hrow,html.vn .hchip,html.vn select,html.vn textarea,html.vn .crw,html.vn .hab,html.vn .vsub,html.vn .vlab,html.vn label{font-size:17px}
+html.vn :not(.tk *)[style*="font-size:1"]{font-size:13px!important}
+html.vn :not(.tk *)[style*="font-size:15px"],html.vn :not(.tk *)[style*="font-size:16px"],html.vn :not(.tk *)[style*="font-size:17px"],html.vn :not(.tk *)[style*="font-size:18px"],html.vn :not(.tk *)[style*="font-size:19px"]{font-size:17px!important}
+html.vn :not(.tk *)[style*="font-size:2"],html.vn :not(.tk *)[style*="font-size:3"],html.vn :not(.tk *)[style*="font-size:4"]{font-size:22px!important}
+/* jerarquía: el dato más importante arriba y mucho más grande */
+html.vn .hk{order:-2}html.vn .hpc{order:-1;margin:0;color:var(--ink);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+html.vn .vnum,html.vn .vint{font-weight:900;line-height:.95;letter-spacing:-.03em;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 40px rgba(var(--vn-luz),.38),0 2px 0 rgba(0,0,0,.35)}
+html.vn .vnum{font-size:88px}html.vn .hab{color:var(--brand);font-weight:800}
+html.vn .vhero{display:block;padding:8px 0 24px}
+html.vn .vk{display:block;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+html.vn .vamt{display:flex;align-items:flex-start;gap:8px;margin:8px 0}
+html.vn .vcur,html.vn .vdec{font-size:22px;font-weight:800;margin-top:8px}html.vn .vcur{color:var(--brand)}
+html.vn .vint{font-size:min(88px,calc((100vw - 96px) / (var(--n) * .62)))}
+html.vn .vsub{display:block;color:var(--ink)}
+/* lo que se imprime o se comparte como imagen queda igual que siempre */
+html.vn .tk{--ink:#1E2A24;--mut:#59665D;--line:#E1E5DF;--card:#fff;--bg:#fff}
+@media print{html.vn body::before,html.vn body::after{display:none}html:root.vn[class]{--ink:#000;--mut:#444;--line:#ccc;--card:#fff;--bg:#fff}}
 </style></head><body>
 <div class="top"><button class="ic" data-a="menu" aria-label="Menú" style="font-size:30px;line-height:1;padding:2px 8px">☰</button><b class="brand"><img id="tlogo" alt="VIYEDI">VIYEDI <span>Control</span></b><button class="ic fsb" data-a="ntf" aria-label="Notificaciones" style="position:relative;font-size:18px">🔔<span id="ntc" class="ntc"></span></button><button class="ic" data-a="th" aria-label="Cambiar entre modo día y modo noche" style="font-weight:900;font-size:16px;padding:6px 10px">◐</button><button class="ic" data-a="fs" style="font-weight:900;font-size:16px;padding:6px 10px" aria-label="Cambiar tamaño de letra">Aa</button></div>
 <div class="app"><aside id="sd"></aside><main id="mn"></main></div>
@@ -111,7 +161,7 @@ const DEMO=/[?&]demo\b/.test(location.search);  // ?demo = demostración con dat
 const CLOUD=!DEMO&&!/[?&]local\b/.test(location.search);  // ?local = modo sin nube (solo para pruebas)
 const $=s=>document.querySelector(s),LS=CLOUD?'viyedi-control-nube':DEMO?'viyedi-demo':'viyedi-control-v1',LS_OLD='viyedi-claude-1';
 const UI=(()=>{try{return JSON.parse(localStorage.getItem('viyedi-ui'))||{}}catch(e){return{}}})();
-const applyUI=()=>{try{const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=(UI.theme?UI.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches)?'#121614':'#FAFAF7'}catch(e){}const c=document.documentElement.classList;c.toggle('big',UI.fs==='big');c.toggle('xl',UI.fs==='xl');c.toggle('hc',!!UI.hc);if(UI.theme)document.documentElement.setAttribute('data-theme',UI.theme);else document.documentElement.removeAttribute('data-theme');const tb=document.querySelector('.top [data-a="th"]');if(tb)tb.textContent=isDark()?'☀️':'🌙'},saveUI=()=>{try{localStorage.setItem('viyedi-ui',JSON.stringify(UI))}catch(e){}},sysDark=()=>{try{return matchMedia('(prefers-color-scheme: dark)').matches}catch(e){return false}},isDark=()=>UI.theme?UI.theme==='dark':sysDark();applyUI();
+const applyUI=()=>{try{const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=(UI.theme?UI.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches)?'#121614':'#FAFAF7'}catch(e){}const c=document.documentElement.classList;c.toggle('big',UI.fs==='big');c.toggle('xl',UI.fs==='xl');c.toggle('hc',!!UI.hc);c.toggle('vn',(()=>{try{const q=new URLSearchParams(location.search).get('estilo');if(q==='noche')localStorage.setItem('viyedi-estilo','noche');else if(q==='clasico')localStorage.removeItem('viyedi-estilo');return localStorage.getItem('viyedi-estilo')==='noche'}catch(e){return false}})());if(UI.theme)document.documentElement.setAttribute('data-theme',UI.theme);else document.documentElement.removeAttribute('data-theme');const tb=document.querySelector('.top [data-a="th"]');if(tb)tb.textContent=isDark()?'☀️':'🌙'},saveUI=()=>{try{localStorage.setItem('viyedi-ui',JSON.stringify(UI))}catch(e){}},sysDark=()=>{try{return matchMedia('(prefers-color-scheme: dark)').matches}catch(e){return false}},isDark=()=>UI.theme?UI.theme==='dark':sysDark();applyUI();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>'Bs '+Number(n||0).toLocaleString('es-BO',{minimumFractionDigits:2,maximumFractionDigits:2});
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/La_Paz'}).format(new Date());
@@ -668,6 +718,9 @@ const cargoTxt=u=>{if(!u)return'';const c=CARGO[u.profile]||u.profile||'',sc=u.s
 let HB='',HOME_IN=1,HB_SW=0;
 const hbGet=()=>{try{return localStorage.getItem('viyedi-hbr')||''}catch(e){return''}};
 // Conteos solo donde hay un dato confiable hoy (si no, la tarjeta va sin número)
+const vnNum=s=>{const m=/^(\d+)\s+(.*)$/.exec(String(s));return m?`<span class="vnum">${m[1]}</span> <span class="vlab">${esc(m[2])}</span>`:`<span class="vlab">${esc(s)}</span>`};
+// Número principal de una pantalla (estilo «Noche»): «Bs» y centavos chicos, el entero grande hasta 88
+const vnHero=(k,v,sub)=>{const f=fmt(v),m=/^Bs\s*([\d.]+)(,\d+)?$/.exec(f)||[f,f,''];return`<div class="vhero" role="group" aria-label="${esc(k)}: ${esc(f)}"><span class="vk">${esc(k)}</span><div class="vamt" style="--n:${m[1].length}" aria-hidden="true"><span class="vcur">Bs</span><span class="vint">${m[1]}</span><span class="vdec">${m[2]||''}</span></div>${sub?`<span class="vsub">${esc(sub)}</span>`:''}</div>`};
 const hbCount=(k,br)=>{if(!br||!brOK(br))return'';const t=today();
  if(k==='rep'){const L=(S.rp||[]).filter(l=>!l.void&&l.date===t&&l.br===br);if(!L.length)return'Sin pedidos cargados hoy';const n=L.filter(l=>rpFalta(l)>0).length;return n?`${n} entrega${n>1?'s':''} pendiente${n>1?'s':''}`:'Todo entregado'}
  if(k==='cuad'){const n=cuLines(br,t).map(cuCard).filter(x=>x.st==='pend').length;return n?`${n} cliente${n>1?'s':''} por revisar`:'Nada pendiente de revisión'}
@@ -1049,7 +1102,7 @@ const V={
   const P=T[0],cnt=P?hbCount(P.k,HB):'',sub=me().root?'Todas las sucursales':cargoTxt(me());
   return cloudSetup()+`<div class="opd${anim}"><h1>Operación diaria</h1><p>${esc(me().name)}${sub?' · '+esc(sub):''}</p>
   ${BS.length?`<div class="hchips" role="${BS.length>1?'radiogroup':'group'}" aria-label="Sucursal">${BS.map(z=>`<button class="hchip${z.id===HB?' on':''}"${BS.length>1?` data-a="hbr" data-i="${esc(z.id)}" role="radio" aria-checked="${z.id===HB}"`:' disabled'}>${esc(z.name)}</button>`).join('')}</div>`:''}
-  <div id="hbody" class="${sw.trim()}">${P?`<button class="hprio" data-a="hgo" data-i="${esc(P.k)}"><span class="hk">PRIORIDAD${HB?' · '+esc(bn(HB).toUpperCase()):''}</span><span class="hpt"><span class="hpi">${P.ic}</span><b>${esc(P.t.replace(/ \(\d+\)$/,''))}</b></span>${cnt?`<span class="hpc">${esc(cnt)}</span>`:''}<span class="hab">Abrir →</span></button>`:''}
+  <div id="hbody" class="${sw.trim()}">${P?`<button class="hprio" data-a="hgo" data-i="${esc(P.k)}"><span class="hk">PRIORIDAD${HB?' · '+esc(bn(HB).toUpperCase()):''}</span><span class="hpt"><span class="hpi">${P.ic}</span><b>${esc(P.t.replace(/ \(\d+\)$/,''))}</b></span>${cnt?`<span class="hpc">${vnNum(cnt)}</span>`:''}<span class="hab">Abrir →</span></button>`:''}
   <div class="hacc"><b>Accesos</b><button class="hed" data-a="homeed" aria-label="Editar accesos"><span class="icb">✏️</span> Editar</button></div>
   ${T.length>1?`<div class="hlist">${T.slice(1).map(x=>`<button class="hrow" data-a="hgo" data-i="${esc(x.k)}"><span class="hri">${x.ic}</span><b>${esc(x.t)}</b><span class="hch" aria-hidden="true">›</span></button>`).join('')}</div>`:T.length?'':'<div class="card"><p class="mut">No elegiste accesos. Tocá «Editar» para agregar.</p></div>'}</div></div>`
   +(tg.length?`<div class="card" style="border:2px solid var(--warn)"><b>⏱ Tenés permisos temporales</b>${tg.map(g=>`<p class="mut" style="margin:6px 0 0"><b>${esc(ptxt(g.perms))}</b><br>${esc(untilTxt(g.until))} · ${esc(g.why)}</p>`).join('')}</div>`:'')
@@ -1101,7 +1154,7 @@ const V={
   mob=pw.map(w=>`<div class="card"><b>${esc(w.name)}</b> <span class="ch">A pagar ${fmt(rowOf(w).net)}${rowOf(w).pendT?' *':''}</span>${semDesg(rowOf(w))}${ds.map(d=>`<button class="wc mrow ${cls(cell(w.id,d))}" data-a="wc" data-i="${w.id}|${d}" aria-label="${esc(w.name)} ${fd(d)}"><span>${DN[dow(d)]} ${d.slice(8)}</span><span>${cs(w,d)}</span></button>`).join('')}</div>`).join('');
   const bt=(k,v)=>v>0?`<button class="ic" data-a="wdet" data-i="${k}"><u>${fmt(v)}</u></button>`:fmt(0);
   const pg2=P.rec&&P.rec.st==='pagada',X=spPaidIn(P.a,P.b,P.rec);
-  return hd('Semana de pago',`Semana ${fd(a)} → ${fd(P.b)} · ${ds.length} días · Pago: martes ${fd(spPayDay(P.b))}${pg2?' · <span class="ch" style="background:var(--ok-bg);color:var(--ok)">✅ Pagada</span>':''}`,`<input type="date" data-c="wd" value="${VS.wd}" aria-label="Semana a consultar"> <button class="btn o" data-a="wk" data-i="-1" aria-label="Semana anterior">◀</button> <button class="btn o" data-a="wk" data-i="1" aria-label="Semana siguiente">▶</button> ${ed&&!pg2?'<button class="btn o" data-a="spedit">📅 Cambiar fechas</button>':''} ${ed?(pg2?'<button class="btn o" data-a="spunpay">Quitar marca de pagada</button>':'<button class="btn" data-a="sppay">✅ Marcar como pagada</button>'):''} ${ed?'<button class="btn" data-a="jnew">📋 Registrar jornada</button>':''} ${btn('adv','+ Adelanto','week','adelantos')} ${btn('dsc','+ Descuento','week','descuentos')} ${can('week','exportar')?'<button class="btn y" data-a="csv">Exportar</button>':''} <button class="btn" data-a="wpdf">📄 PDF de la semana</button>`)+
+  return vnHero('Total a pagar · '+fd(a)+' → '+fd(P.b),tot,`${pw.length} trabajador${pw.length===1?'':'es'} · pago martes ${fd(spPayDay(P.b))}`)+hd('Semana de pago',`Semana ${fd(a)} → ${fd(P.b)} · ${ds.length} días · Pago: martes ${fd(spPayDay(P.b))}${pg2?' · <span class="ch" style="background:var(--ok-bg);color:var(--ok)">✅ Pagada</span>':''}`,`<input type="date" data-c="wd" value="${VS.wd}" aria-label="Semana a consultar"> <button class="btn o" data-a="wk" data-i="-1" aria-label="Semana anterior">◀</button> <button class="btn o" data-a="wk" data-i="1" aria-label="Semana siguiente">▶</button> ${ed&&!pg2?'<button class="btn o" data-a="spedit">📅 Cambiar fechas</button>':''} ${ed?(pg2?'<button class="btn o" data-a="spunpay">Quitar marca de pagada</button>':'<button class="btn" data-a="sppay">✅ Marcar como pagada</button>'):''} ${ed?'<button class="btn" data-a="jnew">📋 Registrar jornada</button>':''} ${btn('adv','+ Adelanto','week','adelantos')} ${btn('dsc','+ Descuento','week','descuentos')} ${can('week','exportar')?'<button class="btn y" data-a="csv">Exportar</button>':''} <button class="btn" data-a="wpdf">📄 PDF de la semana</button>`)+
   (pg2?`<div class="card spok" role="status">✅ <b>Semana pagada</b> · la marcó ${esc(P.rec.pby||'')}${P.rec.pat?' el '+fd(P.rec.pat.slice(0,10))+' '+esc(P.rec.pat.slice(11)):''}. Para cambiar sus fechas, primero quitá la marca.</div>`:'')+
   (X.length?`<div class="card spa" role="alert">⚠️ <b>Ojo:</b> ${esc(spPaidTxt(X))}. Esos días se estarían pagando dos veces.</div>`:'')+
   (P.rec&&!pg2&&P.rec.by?`<p class="mut" style="margin:-6px 0 10px">📅 Fechas elegidas a mano por ${esc(P.rec.hist&&P.rec.hist.length?P.rec.hist[P.rec.hist.length-1].by:P.rec.by)}.</p>`:'')+
