@@ -103,12 +103,12 @@ tbody tr:hover{background:var(--sel-bg)}
 /* ===== Estilo «Noche» (PRUEBA): foto del matadero de fondo, tarjetas de vidrio, luz cálida de la misma foto.
    Cuadrícula de 8 (espacios 8/16/24) y solo 4 tamaños de letra: 88 · 22 · 17 · 13. Se enciende con ?estilo=noche y se apaga con ?estilo=clasico */
 .vhero{display:none}
-html:root.vn[class]{--bg:transparent;--card:rgba(15,17,22,.58);--ink:#F6F2EA;--mut:#CFC7B8;--line:rgba(255,255,255,.14);--brand:#F4C430;--brand-ink:#1C1A12;--ok:#7BD9A3;--ok-bg:rgba(123,217,163,.16);--red:#FF8A7A;--danger-bg:rgba(255,110,95,.16);--warn:#FFB86B;--warn-bg:rgba(255,184,107,.15);--sel-bg:rgba(244,196,48,.18);--sel-ind:#F4C430;--yel:#F4C430;--vn-solid:rgba(13,15,20,.94);--vn-luz:212,192,65;--vn-rojo:149,51,47;color-scheme:dark}
+html:root.vn[class]{--bg:transparent;--card:rgba(15,17,22,.58);--ink:#F6F2EA;--mut:#CFC7B8;--line:rgba(255,255,255,.14);--brand:#F4C430;--brand-ink:#1C1A12;--ok:#7BD9A3;--ok-bg:rgba(123,217,163,.16);--red:#FF8A7A;--danger-bg:rgba(255,110,95,.16);--warn:#FFB86B;--warn-bg:rgba(255,184,107,.15);--sel-bg:rgba(244,196,48,.18);--sel-ind:#F4C430;--yel:#F4C430;--vn-solid:rgba(13,15,20,.94);--vn-luz:221,187,56;--vn-rojo:173,28,34;color-scheme:dark}
 html.vn body{background:#07080b;color:var(--ink);font-size:17px;line-height:1.5}
-html.vn body::before{content:"";position:fixed;inset:0;z-index:-2;background:#07080b url(img/fondo-noche.jpg) center 35%/cover no-repeat}
-@media (orientation:portrait){html.vn body::before{background-image:url(img/fondo-noche-v.jpg);background-position:center top}}
-/* luz ambiental: el amarillo de la ventana y el rojo del techo de la misma foto, sobre una noche oscura para que se lea */
-html.vn body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(55% 35% at 78% 55%,rgba(var(--vn-luz),.26),transparent 70%),radial-gradient(70% 40% at 20% 28%,rgba(var(--vn-rojo),.32),transparent 72%),linear-gradient(180deg,rgba(5,6,9,.30) 0%,rgba(5,6,9,.70) 40%,rgba(5,6,9,.88) 100%)}
+html.vn body::before{content:"";position:fixed;inset:0;z-index:-2;background:#07080b url(img/fondo-trabajo.jpg) center 40%/cover no-repeat}
+@media (orientation:portrait){html.vn body::before{background-image:url(img/fondo-trabajo-v.jpg);background-position:center top}}
+/* luz ambiental: el amarillo del pollo en las mesas y el rojo del cajón, de la misma foto, sobre una noche oscura para que se lea */
+html.vn body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 30% at 55% 48%,rgba(var(--vn-luz),.22),transparent 70%),radial-gradient(65% 35% at 60% 88%,rgba(var(--vn-rojo),.34),transparent 72%),linear-gradient(180deg,rgba(6,8,14,.58) 0%,rgba(6,8,14,.66) 40%,rgba(6,8,14,.84) 100%)}
 html.vn .app,html.vn main{background:transparent}
 /* vidrio en capas */
 html.vn .card,html.vn .hprio,html.vn .hlist,html.vn aside,html.vn .top,html.vn #bn,html.vn .hchip,html.vn .btn.o{background:var(--card);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%)}
